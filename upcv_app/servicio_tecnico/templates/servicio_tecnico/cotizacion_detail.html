@@ -16,20 +16,20 @@
       <a class="btn btn-outline-dark" href="{% url 'servicio_tecnico:cotizacion_pdf' cotizacion.pk %}">PDF</a>
       <a class="btn btn-outline-primary" href="{% url 'servicio_tecnico:cotizacion_editar' cotizacion.pk %}">Editar</a>
       {% if cotizacion.estado != 'APROBADA' %}
-        <form method="post" action="{% url 'servicio_tecnico:cotizacion_decidir' cotizacion.pk 'aprobar' %}">
+        <form class="theme-form" method="post" action="{% url 'servicio_tecnico:cotizacion_decidir' cotizacion.pk 'aprobar' %}">
           {% csrf_token %}
           <button class="btn btn-success">Aprobar</button>
         </form>
       {% endif %}
       {% if cotizacion.estado == 'APROBADA' and not cotizacion.es_vigente %}
-        <form method="post" action="{% url 'servicio_tecnico:establecer_cotizacion_vigente' cotizacion.orden_servicio.pk cotizacion.pk %}">
+        <form class="theme-form" method="post" action="{% url 'servicio_tecnico:establecer_cotizacion_vigente' cotizacion.orden_servicio.pk cotizacion.pk %}">
           {% csrf_token %}
           <input type="hidden" name="orden_id" value="{{ cotizacion.orden_servicio.pk }}">
           <button class="btn btn-warning" type="submit">Establecer vigente</button>
         </form>
       {% endif %}
       {% if cotizacion.estado != 'RECHAZADA' %}
-        <form method="post" action="{% url 'servicio_tecnico:cotizacion_decidir' cotizacion.pk 'rechazar' %}">
+        <form class="theme-form" method="post" action="{% url 'servicio_tecnico:cotizacion_decidir' cotizacion.pk 'rechazar' %}">
           {% csrf_token %}
           <button class="btn btn-danger">Rechazar</button>
         </form>
@@ -59,9 +59,9 @@
 
   <div class="card">
     <div class="card-body">
-      <div class="table-responsive st-table-shell">
-        <table class="table align-middle st-data-table">
-          <thead class="table-light">
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
             <tr>
               <th>Descripción</th>
               <th class="text-center">Cantidad</th>

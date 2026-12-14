@@ -2,14 +2,14 @@
 {% load static %}
 
 {% block content %}
-<div class="form-page-wrap">
+<div class="container-fluid">
   <div class="card">
     <div class="card-header d-flex align-items-center justify-content-between">
       <h5 class="mb-0">{% if form.instance.pk %}Editar{% else %}Nuevo{% endif %} producto/servicio</h5>
       <a class="btn btn-light" href="{% url 'cotizaciones:producto_list' %}">Volver</a>
     </div>
     <div class="card-body">
-      <form method="post" class="needs-validation" novalidate>
+      <form method="post" class="theme-form needs-validation" novalidate>
         {% csrf_token %}
         <div class="accordion" id="productoFormAccordion">
           <div class="accordion-item">

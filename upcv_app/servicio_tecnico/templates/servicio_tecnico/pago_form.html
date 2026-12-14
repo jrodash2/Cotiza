@@ -14,7 +14,7 @@
             <span>Total pagado</span><strong>Q{{ orden.total_pagado }}</strong>
             <span>Saldo pendiente</span><strong>Q{{ orden.saldo_pendiente }}</strong>
           </div>
-          <form method="post" novalidate>
+          <form class="theme-form" method="post" novalidate>
             {% csrf_token %}
             {{ form.non_field_errors }}
             {% for field in form %}

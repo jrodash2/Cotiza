@@ -5,9 +5,9 @@
     <div class="logo-wrapper">
       <a href="{% url 'almacen:dahsboard' %}">
         {% if institucion and institucion.logo %}
-          <img class="img-fluid" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" style="height: 38px; width: auto;">
+          <img class="img-fluid" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" height="38">
         {% else %}
-          <span class="fw-bold text-dark">Inicio</span>
+          <span class="fw-bold text-white">Inicio</span>
         {% endif %}
       </a>
       <div class="back-btn">
@@ -20,9 +20,9 @@
     <div class="logo-icon-wrapper">
       <a href="{% url 'almacen:dahsboard' %}">
         {% if institucion and institucion.logo %}
-          <img class="img-fluid" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" style="height: 38px; width: auto;">
+          <img class="img-fluid" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" height="38">
         {% elif institucion %}
-          <span class="fw-bold text-dark">{{ institucion.nombre }}</span>
+          <span class="fw-bold text-white">{{ institucion.nombre }}</span>
         {% endif %}
       </a>
     </div>
@@ -36,19 +36,19 @@
           <li class="back-btn">
             <a href="{% url 'almacen:dahsboard' %}">
               {% if institucion and institucion.logo %}
-                <img class="img-fluid" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" style="height: 38px; width: auto;">
+                <img class="img-fluid" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" height="38">
               {% elif institucion %}
-                <span class="fw-bold text-dark">{{ institucion.nombre }}</span>
+                <span class="fw-bold text-white">{{ institucion.nombre }}</span>
               {% endif %}
             </a>
             <div class="mobile-back text-end">
-              <span>Back</span>
+              <span>Volver</span>
               <i class="fa fa-angle-right ps-2" aria-hidden="true"></i>
             </div>
           </li>
           <li class="pin-title sidebar-main-title">
             <div>
-              <h6>Pinned</h6>
+              <h6>Fijados</h6>
             </div>
           </li>
           <li class="sidebar-list{% if current_url == 'dahsboard' %} active{% endif %}">

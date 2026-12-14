@@ -335,43 +335,20 @@
     }
   });
 
-  // page active
+  // Django also exposes some routes with an /almacen/ prefix.
   if ($("#pageWrapper").hasClass("compact-wrapper")) {
-    $(".sidebar-wrapper nav").find("a").removeClass("active");
-    $(".sidebar-wrapper nav").find("li").removeClass("active");
-
-    var current = window.location.pathname;
-    $(".sidebar-wrapper nav ul li a").filter(function () {
-      var link = $(this).attr("href");
-      if (link) {
-        if (current.indexOf(link) != -1) {
-          $(this).parents().children("a").addClass("active");
-          $(this).parents().parents().children("ul").css("display", "block");
-          $(this).addClass("active");
-          $(this)
-            .parent()
-            .parent()
-            .parent()
-            .children("a")
-            .find("div")
-            .replaceWith(
-              '<div class="according-menu"><i class="fa fa-angle-down"></i></div>'
-            );
-          $(this)
-            .parent()
-            .parent()
-            .parent()
-            .parent()
-            .parent()
-            .children("a")
-            .find("div")
-            .replaceWith(
-              '<div class="according-menu"><i class="fa fa-angle-down"></i></div>'
-            );
-          return false;
-        }
-      }
-    });
+    const route = path => path.replace(/^\/almacen\//, "/");
+    const current = route(window.location.pathname);
+    const links = $(".sidebar-wrapper .sidebar-list a[href^='/']");
+    const match = links.get()
+      .filter(link => current.startsWith(route(link.pathname)))
+      .sort((a, b) => b.pathname.length - a.pathname.length)[0];
+    if (match) {
+      links.removeClass("active");
+      $(match).addClass("active").parents(".sidebar-list").addClass("active")
+        .children(".sidebar-title").addClass("active");
+      $(match).closest(".sidebar-submenu").show();
+    }
   }
 
   $(".left-header .mega-menu .nav-link").on("click", function (event) {
@@ -434,18 +411,10 @@
     $(this).parent().children("ul").toggleClass("d-block").slideToggle();
   }
 
-  // active link
-  if (
-    $(".simplebar-wrapper .simplebar-content-wrapper") &&
-    $("#pageWrapper").hasClass("compact-wrapper")
-  ) {
-    $(".simplebar-wrapper .simplebar-content-wrapper").animate(
-      {
-        scrollTop:
-          $(".simplebar-wrapper .simplebar-content-wrapper a.active").offset()
-            .top - 400,
-      },
-      1000
-    );
+  const activeLink = $(".simplebar-content-wrapper a.active").first();
+  if (activeLink.length && $("#pageWrapper").hasClass("compact-wrapper")) {
+    activeLink.closest(".simplebar-content-wrapper").animate({
+      scrollTop: Math.max(0, activeLink.offset().top - 400)
+    }, 1000);
   }
 })($);

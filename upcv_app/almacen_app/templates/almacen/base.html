@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -10,82 +10,13 @@
     <meta name="author" content="pixelstrap">
     <link rel="icon" href="{% static 'assets/images/favicon.svg' %}" type="image/x-icon">
     <link rel="shortcut icon" href="{% static 'assets/images/favicon.svg' %}" type="image/x-icon">
-    <title>UPCV</title>
-    <script>
-      (function () {
-        try {
-          var savedMode = localStorage.getItem('mode');
-          if (savedMode === 'dark-only') {
-            document.documentElement.classList.add('aurora-dark-boot');
-            document.addEventListener('DOMContentLoaded', function () {
-              document.body.classList.add('dark-only');
-              document.body.classList.remove('light');
-            });
-          }
-        } catch (error) {}
-      })();
-    </script>
-
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/font-awesome.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/vendors/icofont.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/vendors/themify.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/vendors/flag-icon.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/vendors/feather-icon.css' %}">
-
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/vendors/scrollbar.css' %}">
-
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/vendors/bootstrap.css' %}">
-
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/style.css' %}">
-    <link id="color" rel="stylesheet" href="{% static 'assets/css/color-1.css' %}" media="screen">
-
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/responsive.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/custom.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/custom_sidebar.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/app-fixes.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/layout-fixes.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'assets/css/aurora-ui.css' %}">
-    {% block extra_css %}{% endblock %}
-    <style>
-      .page-header {
-        position: sticky;
-        top: 0;
-        z-index: 1030;
-        background: #ffffff;
-      }
-
-      .bookmark-flip,
-      .bookmark-dropdown {
-        display: none !important;
-      }
-
-      .customizer-links,
-      .customizer-contain,
-      .theme-setting,
-      .setting-primary,
-      .customizer-wrapper {
-        display: none !important;
-      }
-
-      .page-body-wrapper {
-        padding-top: 80px;
-      }
-
-      .sidebar-wrapper .sidebar-links .sidebar-list.active > a,
-      .sidebar-wrapper .sidebar-links .sidebar-list.active > a svg,
-      .sidebar-wrapper .sidebar-links .sidebar-submenu li a.active,
-      .sidebar-wrapper .sidebar-links .sidebar-submenu li a.active svg {
-        color: var(--aurora-primary) !important;
-        fill: var(--aurora-primary) !important;
-      }
-
-      .sidebar-wrapper .sidebar-links .sidebar-list.active > a,
-      .sidebar-wrapper .sidebar-links .sidebar-submenu li a.active {
-        background-color: rgba(37, 99, 235, 0.12) !important;
-      }
-    </style>
+    <title>{% block title %}Cotiza{% endblock %}</title>
+    {% include 'almacen/includes/riho_styles.html' %}
   </head>
   <body>
+    <script>
+      if (localStorage.getItem('mode') === 'dark-only') document.body.classList.add('dark-only');
+    </script>
     <div class="loader-wrapper">
       <div class="loader">
         <div class="loader4"></div>
@@ -93,27 +24,15 @@
     </div>
     <div class="tap-top"><i data-feather="chevrons-up"></i></div>
 
-    <div class="page-wrapper compact-wrapper horizontal-wrapper" id="pageWrapper">
+    <div class="page-wrapper compact-wrapper" id="pageWrapper">
       <div class="page-header">
         <div class="header-wrapper row m-0">
-          <form class="form-inline search-full col" action="#" method="get">
-            <div class="form-group w-100">
-              <div class="Typeahead Typeahead--twitterUsers">
-                <div class="u-posRelative">
-                  <input class="demo-input Typeahead-input form-control-plaintext w-100" type="text" placeholder="Search Riho .." name="q" title="" autofocus>
-                  <div class="spinner-border Typeahead-spinner" role="status"><span class="sr-only">Loading... </span></div>
-                  <i class="close-search" data-feather="x"></i>
-                </div>
-                <div class="Typeahead-menu"></div>
-              </div>
-            </div>
-          </form>
           <div class="header-logo-wrapper col-auto p-0">
             <div class="logo-wrapper">
               <a href="{% url 'almacen:dahsboard' %}">
                 {% if institucion and institucion.logo %}
-                  <img class="img-fluid for-light" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" style="height: 38px; width: auto;">
-                  <img class="img-fluid for-dark" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" style="height: 38px; width: auto;">
+                  <img class="img-fluid for-light" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" height="38">
+                  <img class="img-fluid for-dark" src="{{ institucion.logo.url }}" alt="{{ institucion.nombre }}" height="38">
                 {% elif institucion %}
                   <span class="fw-bold text-dark">{{ institucion.nombre }}</span>
                 {% endif %}
@@ -153,11 +72,11 @@
               </li>
               <li class="profile-nav onhover-dropdown">
                 <div class="d-flex align-items-center">
-                  <div style="width: 36px; height: 36px;">
+                  <div>
                     {% if user.perfil.foto %}
-                      <img src="{{ user.perfil.foto.url }}" alt="Foto de perfil" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                      <img src="{{ user.perfil.foto.url }}" alt="Foto de perfil" class="img-40 rounded-circle object-fit-cover" height="40">
                     {% else %}
-                      <img src="{% static 'assets/images/dashboard/profile2.png' %}" alt="Sin foto" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                      <img src="{% static 'assets/images/dashboard/profile2.png' %}" alt="Sin foto" class="img-40 rounded-circle object-fit-cover" height="40">
                     {% endif %}
                   </div>
                   <div class="d-none d-xxl-block ms-2">
@@ -174,21 +93,7 @@
                     </div>
                   </div>
                 </div>
-                <style>
-                  .dropdown-wide {
-                    min-width: 220px;
-                    padding: 10px 15px;
-                    text-align: center;
-                  }
-
-                  .profile-dropdown li a {
-                    display: inline-block;
-                    margin: 5px auto;
-                    padding: 8px 12px;
-                    white-space: nowrap;
-                  }
-                </style>
-                <ul class="profile-dropdown onhover-show-div dropdown-wide text-center">
+                <ul class="profile-dropdown onhover-show-div">
                   <li>
                     {% if user.is_authenticated %}
                       <a class="d-block" href="{% url 'almacen:password_change' %}">Cambio de Contraseña</a>
@@ -209,15 +114,13 @@
         </div>
       </div>
       <div class="page-body-wrapper horizontal-menu">
-        {% if user.is_authenticated %}
-          {% include 'almacen/includes/horizontal_menu.html' %}
-        {% endif %}
+        {% include 'almacen/includes/sidebar.html' %}
         <div class="page-body">
           <div class="container-fluid">
             {% if messages %}
               <div class="pt-3">
                 {% for message in messages %}
-                  <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                  <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
                     {{ message }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                   </div>
@@ -250,18 +153,7 @@
     <script src="{% static 'assets/js/sidebar-menu.js' %}" defer></script>
     <script src="{% static 'assets/js/sidebar-pin.js' %}" defer></script>
     <script src="{% static 'assets/js/script.js' %}" defer></script>
-    <script>
-      window.AURORA_ASSETS = {
-        datatablesCss: "{% static 'assets/css/datatable/datatables.min.css' %}",
-        datatablesCore: "{% static 'assets/js/datatable/datatables/jquery.dataTables.min.js' %}",
-        datatablesBootstrap: "{% static 'assets/js/datatable/datatable-extension/dataTables.bootstrap5.min.js' %}",
-        datatablesResponsive: "{% static 'assets/js/datatable/datatable-extension/dataTables.responsive.min.js' %}",
-        datatablesResponsiveBootstrap: "{% static 'assets/js/datatable/datatable-extension/responsive.bootstrap5.min.js' %}",
-        appDatatables: "{% static 'assets/js/app-datatables.js' %}",
-        servicioTecnicoTablesCss: "{% static 'assets/css/servicio-tecnico-tables.css' %}"
-      };
-    </script>
-    <script src="{% static 'assets/js/aurora-loader.js' %}" defer></script>
+    {% block table_scripts %}{% endblock %}
     <script>
       document.getElementById('currentYear').textContent = new Date().getFullYear();
     </script>

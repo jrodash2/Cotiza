@@ -1,4 +1,5 @@
 {% extends 'almacen/base.html' %}
+{% block table_scripts %}{% include 'almacen/includes/riho_tables.html' %}{% endblock %}
 {% load static %}
 
 {% block content %}
@@ -10,7 +11,7 @@
           <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center">
             <h5 class="mb-0 text-truncate">Clientes</h5>
             <div class="d-flex flex-wrap gap-2 align-items-center">
-              <form method="get" class="d-flex flex-wrap gap-2">
+              <form method="get" class="theme-form d-flex flex-wrap gap-2">
                 <input type="text" class="form-control" name="q" placeholder="Buscar por nombre, teléfono, email" value="{{ request.GET.q }}">
                 <button class="btn btn-outline-primary" type="submit">Buscar</button>
               </form>
@@ -21,8 +22,8 @@
         <div class="card-body">
 
           <div class="table-responsive">
-            <table class="table table-bordered datatable-app">
-              <thead class="table-light">
+            <table class="table table-hover align-middle datatable-app">
+              <thead>
                 <tr>
                   <th>Nombre</th>
                   <th>Contacto</th>
@@ -34,10 +35,10 @@
               <tbody>
                 {% for cliente in clientes %}
                   <tr>
-                    <td class="text-wrap-force">{{ cliente.nombre }}</td>
-                    <td class="text-wrap-force">{{ cliente.contacto }}</td>
+                    <td class="text-break">{{ cliente.nombre }}</td>
+                    <td class="text-break">{{ cliente.contacto }}</td>
                     <td class="text-nowrap">{{ cliente.telefono }}</td>
-                    <td class="text-wrap-force">{{ cliente.email }}</td>
+                    <td class="text-break">{{ cliente.email }}</td>
                     <td class="text-nowrap">
                       <a class="btn btn-outline-primary btn-sm" href="{% url 'cotizaciones:cliente_update' cliente.pk %}">Editar</a>
                     </td>

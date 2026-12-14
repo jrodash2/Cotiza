@@ -49,7 +49,6 @@
 
       var hasOnlyEmptyColspanRow = $table.find('tbody tr').length === 1 && $table.find('tbody tr:first td[colspan]').length > 0;
       if (hasOnlyEmptyColspanRow) {
-        $table.closest('.table-responsive').addClass('st-table-shell');
         return;
       }
 
@@ -62,7 +61,7 @@
       var searching = normalizeBoolean($table.data('searching'), true);
       var paging = normalizeBoolean($table.data('paging'), true);
       var info = normalizeBoolean($table.data('info'), true);
-      var isServicioTecnico = $table.hasClass('st-data-table');
+      var isServicioTecnico = $table.is('[data-prioritize-actions]');
 
       var options = {
         responsive: true,
@@ -77,18 +76,13 @@
       };
 
       if (isServicioTecnico) {
-        options.dom = '<"row align-items-center g-2 st-dt-controls"<"col-md-6"l><"col-md-6"f>>rt<"row align-items-center g-2"<"col-md-6"i><"col-md-6"p>>';
         options.columnDefs = [
           { responsivePriority: 1, targets: 0 },
           { responsivePriority: 2, targets: -1, orderable: false }
         ];
       }
 
-      var dataTable = $table.DataTable(options);
-
-      if (isServicioTecnico) {
-        jQuery(dataTable.table().container()).addClass('st-datatable-wrapper');
-      }
+      $table.DataTable(options);
     });
   }
 

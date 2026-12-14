@@ -1,4 +1,5 @@
 {% extends 'almacen/base.html' %}
+{% block table_scripts %}{% include 'almacen/includes/riho_tables.html' %}{% endblock %}
 {% load static %}
 {% load money %}
 
@@ -11,7 +12,7 @@
           <div class="d-flex flex-wrap gap-2 justify-content-between align-items-end mb-3">
             <div class="flex-grow-1">
               <h5 class="mb-2 text-truncate">Cotizaciones</h5>
-              <form method="get">
+              <form class="theme-form" method="get">
                 <div class="row g-3">
                   <div class="col-12 col-md-6 col-lg-3">
                     <label class="form-label">Estado</label>
@@ -50,8 +51,8 @@
           </div>
 <div class="card">
   <div class="card-body">
-    <div class="table-responsive st-table-shell">
-      <table class="table table-hover align-middle mb-0 datatable-app st-data-table" data-page-length="10">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 datatable-app" data-prioritize-actions data-page-length="10">
         <thead>
           <tr>
             <th>Correlativo</th>
@@ -109,7 +110,7 @@
               </td>
             {% endif %}
 
-            <td class="st-actions">
+            <td class="text-nowrap">
               {% if cotizacion.pk %}
                 <a class="btn btn-sm btn-outline-primary" 
                    href="{% url 'cotizaciones:cotizacion_detail' cotizacion.pk %}">

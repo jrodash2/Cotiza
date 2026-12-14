@@ -66,7 +66,7 @@ class UserCreateForm(forms.ModelForm):
     group = forms.ModelChoiceField(
         queryset=Group.objects.all(),
         required=True,
-        widget=forms.Select(attrs={'class': 'form-control'})
+        widget=forms.Select(attrs={'class': 'form-select'})
     )
     foto = forms.ImageField(
         required=False,
@@ -97,7 +97,7 @@ class UserEditForm(forms.ModelForm):
         queryset=Group.objects.all(),
         required=False,
         label="Grupo",
-        widget=forms.Select(attrs={'class': 'form-control'})
+        widget=forms.Select(attrs={'class': 'form-select'})
     )
 
     class Meta:
@@ -141,7 +141,7 @@ class UserForm(forms.ModelForm):
         super(UserForm, self).__init__(*args, **kwargs)
 
         for field in self.fields.values():
-            field.widget.attrs['class'] = field.widget.attrs.get('class', '') + ' form-control'
+            field.widget.attrs['class'] = 'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
 
         # Mostrar foto existente si está editando
         if self.instance.pk:
@@ -183,5 +183,5 @@ class UserForm(forms.ModelForm):
         
         # Agregar la clase 'form-control' a todos los campos del formulario
         for field in self.fields.values():
-            field.widget.attrs['class'] = field.widget.attrs.get('class', '') + ' form-control'
+            field.widget.attrs['class'] = 'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
             

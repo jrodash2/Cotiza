@@ -1,4 +1,5 @@
 {% extends 'almacen/base.html' %}
+{% block table_scripts %}{% include 'almacen/includes/riho_tables.html' %}{% endblock %}
 {% load servicio_tags %}
 {% block content %}
 <div class="container-fluid py-3">
@@ -62,8 +63,8 @@
           <a class="btn btn-sm btn-primary" href="{% url 'servicio_tecnico:agregar_seguimiento' orden.pk %}">Agregar seguimiento</a>
         </div>
         <div class="card-body">
-          <div class="table-responsive st-table-shell">
-            <table class="table align-middle datatable-app st-data-table" data-page-length="5" data-ordering="false">
+          <div class="table-responsive">
+            <table class="table align-middle datatable-app" data-prioritize-actions data-page-length="5" data-ordering="false">
               <thead><tr><th>Tipo</th><th>Fecha</th><th>Usuario</th><th>Descripción</th></tr></thead>
               <tbody>
                 {% for item in orden.seguimientos.all %}
@@ -85,9 +86,9 @@
           <a class="btn btn-sm btn-primary" href="{% url 'servicio_tecnico:cotizacion_crear' orden.pk %}">Nueva</a>
         </div>
         <div class="card-body">
-          <div class="table-responsive st-table-shell">
-            <table class="table align-middle datatable-app st-data-table" data-page-length="5" data-ordering="false">
-              <thead><tr><th>Cotización</th><th>Total</th><th class="st-actions">Acciones</th></tr></thead>
+          <div class="table-responsive">
+            <table class="table align-middle datatable-app" data-prioritize-actions data-page-length="5" data-ordering="false">
+              <thead><tr><th>Cotización</th><th>Total</th><th class="text-nowrap">Acciones</th></tr></thead>
               <tbody>
                 {% for cotizacion in orden.cotizaciones_servicio.all %}
                   <tr>
@@ -97,7 +98,7 @@
                       {% if cotizacion.estado == 'APROBADA' and cotizacion.es_vigente %}<span class="badge bg-success">Aprobada vigente</span>{% else %}<span class="badge bg-{{ cotizacion.estado|estado_badge }}">{{ cotizacion.get_estado_display }}</span>{% endif %}
                     </td>
                     <td class="text-nowrap"><strong>Q{{ cotizacion.total }}</strong></td>
-                    <td class="st-actions">
+                    <td class="text-nowrap">
                       {% if cotizacion.estado == 'APROBADA' and not cotizacion.es_vigente %}
                         <form method="post" class="d-inline" action="{% url 'servicio_tecnico:establecer_cotizacion_vigente' orden.pk cotizacion.pk %}">{% csrf_token %}<input type="hidden" name="orden_id" value="{{ orden.pk }}"><button class="btn btn-outline-success btn-sm" type="submit">Establecer vigente</button></form>
                       {% endif %}
@@ -119,15 +120,15 @@
           {% if orden.puede_registrar_pago %}<a class="btn btn-sm btn-success" href="{% url 'servicio_tecnico:registrar_pago' orden.pk %}">Registrar pago</a>{% endif %}
         </div>
         <div class="card-body">
-          <div class="table-responsive st-table-shell">
-            <table class="table align-middle datatable-app st-data-table" data-page-length="5" data-ordering="false">
-              <thead><tr><th>Pago</th><th>Detalle</th><th class="st-actions">Acciones</th></tr></thead>
+          <div class="table-responsive">
+            <table class="table align-middle datatable-app" data-prioritize-actions data-page-length="5" data-ordering="false">
+              <thead><tr><th>Pago</th><th>Detalle</th><th class="text-nowrap">Acciones</th></tr></thead>
               <tbody>
                 {% for pago in orden.pagos.all %}
                   <tr class="{% if not pago.activo %}opacity-75{% endif %}">
                     <td><strong class="{% if pago.activo %}text-success{% else %}text-muted text-decoration-line-through{% endif %}">Q{{ pago.monto }}</strong><br><small class="text-muted">{{ pago.fecha|date:'d/m/Y H:i' }}</small></td>
                     <td><span class="badge bg-light text-dark">{{ pago.get_tipo_pago_display }}</span> · {{ pago.get_metodo_pago_display }}{% if not pago.activo %}<br><span class="badge bg-danger">Anulado</span>{% endif %}{% if pago.referencia %}<br><small>Ref: {{ pago.referencia }}</small>{% endif %}<br><small class="text-muted">{{ pago.usuario_registro|nombre_usuario }}</small>{% if pago.observacion %}<p class="mb-0 small">{{ pago.observacion }}</p>{% endif %}</td>
-                    <td class="st-actions"><a class="btn btn-sm btn-outline-primary" href="{% url 'servicio_tecnico:pago_recibo_pdf' pago.pk %}">Recibo</a>{% if pago.activo and es_administrador or pago.activo and request.user.is_superuser %}<form method="post" class="d-inline" action="{% url 'servicio_tecnico:pago_anular' pago.pk %}">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit">Anular</button></form>{% endif %}</td>
+                    <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{% url 'servicio_tecnico:pago_recibo_pdf' pago.pk %}">Recibo</a>{% if pago.activo and es_administrador or pago.activo and request.user.is_superuser %}<form method="post" class="d-inline" action="{% url 'servicio_tecnico:pago_anular' pago.pk %}">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit">Anular</button></form>{% endif %}</td>
                   </tr>
                 {% empty %}
                   <tr><td colspan="3" class="text-center py-4 text-muted">No hay pagos registrados.</td></tr>
@@ -141,8 +142,8 @@
       <div class="card">
         <div class="card-header"><h5 class="mb-0">Historial de estados</h5></div>
         <div class="card-body">
-          <div class="table-responsive st-table-shell">
-            <table class="table align-middle datatable-app st-data-table" data-page-length="5" data-ordering="false">
+          <div class="table-responsive">
+            <table class="table align-middle datatable-app" data-prioritize-actions data-page-length="5" data-ordering="false">
               <thead><tr><th>Estado</th><th>Fecha</th><th>Usuario</th><th>Observación</th></tr></thead>
               <tbody>
                 {% for item in orden.historial_estados.all %}

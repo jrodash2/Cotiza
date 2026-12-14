@@ -1,4 +1,5 @@
 {% extends 'almacen/base.html' %}
+{% block table_scripts %}{% include 'almacen/includes/riho_tables.html' %}{% endblock %}
 {% load money %}
 
 {% block content %}
@@ -9,7 +10,7 @@
         <div class="card-header">
           <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
             <h5 class="mb-0 text-truncate">Ventas</h5>
-            <form class="d-flex flex-wrap gap-2" method="get">
+            <form class="theme-form d-flex flex-wrap gap-2" method="get">
               <input
                 class="form-control form-control-sm"
                 type="text"
@@ -24,7 +25,7 @@
         <div class="card-body">
           <div class="table-responsive">
             <table class="table table-bordered align-middle datatable-app">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th class="text-nowrap">ID</th>
                   <th class="text-nowrap">Fecha</th>
@@ -42,7 +43,7 @@
                   <tr>
                     <td class="text-nowrap">{{ venta.id }}</td>
                     <td class="text-nowrap">{{ venta.fecha_venta|date:"d/m/Y" }}</td>
-                    <td class="text-wrap-force">{{ venta.cliente.nombre }}</td>
+                    <td class="text-break">{{ venta.cliente.nombre }}</td>
                     <td class="text-nowrap">{{ venta.cotizacion.correlativo }}</td>
                     <td class="text-nowrap">{{ venta.total|money_q }}</td>
                     <td class="text-nowrap">{{ venta.total_pagado|money_q }}</td>

@@ -3,14 +3,14 @@
 {% load money %}
 
 {% block content %}
-<div class="container-fluid form-page-wrap">
+<div class="container-fluid">
   <div class="card">
     <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
       <h5 class="mb-0">{% if cotizacion %}Editar{% else %}Nueva{% endif %} cotización</h5>
       <a class="btn btn-light" href="{% url 'cotizaciones:cotizacion_list' %}">Volver</a>
     </div>
     <div class="card-body">
-      <form method="post" class="needs-validation" novalidate>
+      <form method="post" class="theme-form needs-validation" novalidate>
         {% csrf_token %}
         <div class="accordion" id="cotizacionFormAccordion">
           <div class="accordion-item">
@@ -109,7 +109,7 @@
                 {{ formset.management_form }}
                 <div class="table-responsive">
                   <table class="table table-sm table-bordered align-middle" id="items-table">
-                    <thead class="table-light">
+                    <thead>
                       <tr>
                         <th class="w-50">Producto/Servicio</th>
                         <th class="text-nowrap">Cantidad</th>
@@ -177,7 +177,7 @@
                 </template>
                 <div class="row justify-content-end mt-3">
                   <div class="col-12 col-md-7 col-lg-5">
-                    <div class="card border shadow-none mb-0">
+                    <div class="card mb-0">
                       <div class="card-body py-3">
                         <div class="d-flex justify-content-between mb-2">
                           <span>Subtotal</span>
@@ -233,31 +233,6 @@
     </div>
   </div>
 </div>
-<style>
-  #items-table .item-row td {
-    vertical-align: middle;
-  }
-
-  #items-table input[name$="-cantidad"] {
-    min-width: 110px;
-    max-width: 130px;
-    margin: 0 auto;
-    font-variant-numeric: tabular-nums;
-  }
-
-  #items-table .js-precio,
-  #items-table .js-subtotal {
-    display: inline-block;
-    min-width: 94px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  #items-table input[name$="-cantidad"]:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 .2rem rgba(56, 189, 248, .15);
-  }
-</style>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const tableBody = document.getElementById('items-tbody');

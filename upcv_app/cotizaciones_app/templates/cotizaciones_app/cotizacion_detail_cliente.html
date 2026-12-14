@@ -1,4 +1,5 @@
 {% extends 'almacen/base.html' %}
+{% block table_scripts %}{% include 'almacen/includes/riho_tables.html' %}{% endblock %}
 {% load static %}
 {% load money %}
 
@@ -20,7 +21,7 @@
                 <button class="btn btn-outline-primary btn-sm" type="submit">Clonar cotización</button>
               </form>
               {% if can_convert %}
-                <form method="post" action="{% url 'cotizaciones:cotizacion_convertir_venta' cotizacion.pk %}">
+                <form class="theme-form" method="post" action="{% url 'cotizaciones:cotizacion_convertir_venta' cotizacion.pk %}">
                   {% csrf_token %}
                   <button class="btn btn-success" type="submit">Convertir a proyecto</button>
                 </form>
@@ -53,14 +54,14 @@
                 <p class="mb-1 text-danger fw-bold">{{ cotizacion.garantia_texto }}</p>
               {% endif %}
               {% if cotizacion.observaciones %}
-                <p class="mb-0 text-wrap-force">{{ cotizacion.observaciones }}</p>
+                <p class="mb-0 text-break">{{ cotizacion.observaciones }}</p>
               {% endif %}
             </div>
           </div>
 
           <div class="table-responsive">
-            <table class="table table-bordered datatable-app">
-              <thead class="table-light">
+            <table class="table table-hover align-middle datatable-app">
+              <thead>
                 <tr>
                   <th>Descripción</th>
                   <th class="text-nowrap">Cantidad</th>
@@ -71,7 +72,7 @@
               <tbody>
                 {% for item in items %}
                   <tr>
-                    <td class="text-wrap-force">
+                    <td class="text-break">
                       <strong>{{ item.producto_servicio.nombre }}</strong><br>
                       {{ item.descripcion_editable|default:item.producto_servicio.descripcion }}
                     </td>

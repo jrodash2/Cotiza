@@ -5,7 +5,7 @@
     <h3>{% if object %}Editar {{ object.numero_orden }}{% else %}Nueva recepción de equipo{% endif %}</h3>
     <a class="btn btn-outline-secondary" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'servicio_tecnico:orden_lista' %}{% endif %}">Cancelar</a>
   </div>
-  <form method="post" novalidate>
+  <form class="theme-form" method="post" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
     <div class="card mb-3">

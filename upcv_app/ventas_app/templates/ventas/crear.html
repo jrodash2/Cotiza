@@ -3,13 +3,13 @@
 {% block content %}
 <div class="row">
   <div class="col-12">
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
         <h5 class="mb-0">Nueva Venta</h5>
         <a href="{% url 'ventas:lista_ventas' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
       </div>
       <div class="card-body">
-        <form method="post" id="venta-form">
+        <form class="theme-form" method="post" id="venta-form">
           {% csrf_token %}
           <div class="row g-3 mb-3">
             <div class="col-md-6">
@@ -19,13 +19,13 @@
             <div class="col-md-6 position-relative">
               <label class="form-label">Buscar ítem</label>
               <input id="search-item" type="text" class="form-control" autocomplete="off" placeholder="Escribe código o nombre">
-              <div id="search-results" class="list-group position-absolute w-100 shadow-sm" style="z-index: 1000;"></div>
+              <div id="search-results" class="list-group position-absolute w-100 z-3"></div>
             </div>
           </div>
 
           <div class="table-responsive">
             <table class="table table-bordered align-middle" id="detalle-table">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Tipo</th>
                   <th>Ítem</th>
