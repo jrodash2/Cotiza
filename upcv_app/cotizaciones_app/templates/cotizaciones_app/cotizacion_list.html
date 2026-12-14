@@ -35,9 +35,9 @@
                     <label class="form-label">Fecha fin</label>
                     <input type="date" class="form-control w-100" name="fecha_fin" value="{{ request.GET.fecha_fin }}">
                   </div>
-                  <div class="col-12 col-md-6 col-lg-3">
-                    <label class="form-label">Correlativo</label>
-                    <input type="text" class="form-control w-100" name="q" placeholder="00151" value="{{ request.GET.q }}">
+                  <div class="col-12 col-md-6 col-lg-6">
+                    <label for="buscar-cotizacion" class="form-label">Título o correlativo</label>
+                    <input type="text" class="form-control w-100" id="buscar-cotizacion" name="q" placeholder="Buscar por título o número de cotización" value="{{ request.GET.q }}">
                   </div>
                   <div class="col-12">
                     <button class="btn btn-outline-primary" type="submit">Filtrar</button>

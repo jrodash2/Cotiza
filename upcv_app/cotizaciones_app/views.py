@@ -109,7 +109,7 @@ class CotizacionListView(LoginRequiredMixin, ListView):
         estado = self.request.GET.get('estado')
         fecha_inicio = parse_date(self.request.GET.get('fecha_inicio', ''))
         fecha_fin = parse_date(self.request.GET.get('fecha_fin', ''))
-        q = self.request.GET.get('q')
+        q = self.request.GET.get('q', '').strip()
 
         if cliente_id:
             queryset = queryset.filter(cliente_id=cliente_id)
@@ -127,7 +127,7 @@ class CotizacionListView(LoginRequiredMixin, ListView):
         if fecha_fin:
             queryset = queryset.filter(fecha_emision__lte=fecha_fin)
         if q:
-            queryset = queryset.filter(correlativo__icontains=q)
+            queryset = queryset.filter(Q(correlativo__icontains=q) | Q(titulo__icontains=q))
 
         return queryset
 
@@ -407,15 +407,18 @@ class VentaListView(LoginRequiredMixin, ListView):
             super()
             .get_queryset()
             .select_related('cliente', 'cotizacion')
+            .annotate(pagos_acumulados=Sum('pagos__monto', default=0))
             .order_by('-fecha_venta', '-id')
         )
-        cliente = self.request.GET.get('cliente', '').strip()
-        if cliente:
+        q = self.request.GET.get('q', self.request.GET.get('cliente', '')).strip()
+        if q:
             queryset = queryset.filter(
-                Q(cliente__nombre__icontains=cliente)
-                | Q(cliente__telefono__icontains=cliente)
-                | Q(cliente__email__icontains=cliente)
-                | Q(cliente__nit__icontains=cliente)
+                Q(cotizacion__titulo__icontains=q)
+                | Q(cotizacion__correlativo__icontains=q)
+                | Q(cliente__nombre__icontains=q)
+                | Q(cliente__telefono__icontains=q)
+                | Q(cliente__email__icontains=q)
+                | Q(cliente__nit__icontains=q)
             )
         return queryset
 

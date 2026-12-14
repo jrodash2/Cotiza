@@ -99,6 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('agregar-item').addEventListener('click', () => {
     const index = Number(totalForms.value);
     body.insertAdjacentHTML('beforeend', template.replaceAll('__prefix__', index));
+    window.initSearchableSelects?.(body.lastElementChild);
     totalForms.value = index + 1;
     recalculate();
   });

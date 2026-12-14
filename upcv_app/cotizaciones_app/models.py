@@ -293,6 +293,8 @@ class Venta(models.Model):
 
     @property
     def total_pagado(self):
+        if hasattr(self, 'pagos_acumulados'):
+            return self.pagos_acumulados
         total = self.pagos.aggregate(total=models.Sum('monto'))['total']
         return total or Decimal('0.00')
 

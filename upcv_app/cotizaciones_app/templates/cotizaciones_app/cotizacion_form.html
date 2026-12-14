@@ -415,22 +415,15 @@
       if (qtyInput) configureQuantityInput(qtyInput);
 
       if (productSelect) {
-        productSelect.addEventListener('change', () => updateRowPrice(row, true));
+        jQuery(productSelect).on('change', () => updateRowPrice(row, true));
       }
 
       if (removeBtn) {
         removeBtn.addEventListener('click', () => {
           const deleteInput = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
-          const hasPersistedId = Boolean(row.querySelector('input[name$="-id"]')?.value);
-          if (deleteInput && hasPersistedId) {
-            deleteInput.checked = true;
-            row.style.display = 'none';
-          } else {
-            row.remove();
-            if (totalFormsInput) {
-              totalFormsInput.value = tableBody.querySelectorAll('.item-row').length;
-            }
-          }
+          // Conservar los índices del formset y los identificadores de Select2.
+          if (deleteInput) deleteInput.checked = true;
+          row.style.display = 'none';
           recalculateTotals();
         });
       }
@@ -456,6 +449,7 @@
       const newRow = tableBody.querySelectorAll('.item-row')[tableBody.querySelectorAll('.item-row').length - 1];
       if (!newRow) return;
 
+      window.initSearchableSelects?.(newRow);
       bindRowEvents(newRow);
       updateRowPrice(newRow, true);
       recalculateTotals();

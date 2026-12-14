@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Cliente, Cotizacion, CotizacionItem, ProductoServicio
+from .models import Cliente, Cotizacion, CotizacionItem, ProductoServicio, Venta
 
 
 class CotizacionUpdateTests(TestCase):
@@ -202,3 +202,48 @@ class CotizacionCalculoTotalesTests(TestCase):
         self.assertEqual(cotizacion.base_imponible, Decimal('0.00'))
         self.assertEqual(cotizacion.iva_monto, Decimal('0.00'))
         self.assertEqual(cotizacion.total, Decimal('0.00'))
+
+
+class BusquedaPorTituloTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.usuario = get_user_model().objects.create_user(username='consulta')
+        cls.cliente = Cliente.objects.create(nombre='Empresa Norte', nit='NIT-123')
+        cls.cotizacion = Cotizacion.objects.create(cliente=cls.cliente, titulo='Proyecto Solar')
+        cls.venta = Venta.objects.create(cliente=cls.cliente, cotizacion=cls.cotizacion)
+        otra = Cotizacion.objects.create(cliente=cls.cliente, titulo='Red local')
+        Venta.objects.create(cliente=cls.cliente, cotizacion=otra)
+
+    def setUp(self):
+        self.client.force_login(self.usuario)
+
+    def test_titulo_parcial_y_correlativo(self):
+        for vista, contexto, resultado in [
+            ('cotizacion_list', 'cotizaciones', self.cotizacion),
+            ('venta_list', 'ventas', self.venta),
+        ]:
+            for termino in ['  sOLa  ', self.cotizacion.correlativo]:
+                with self.subTest(vista=vista, termino=termino):
+                    response = self.client.get(reverse('cotizaciones:' + vista), {'q': termino})
+                    self.assertEqual(list(response.context[contexto]), [resultado])
+                    self.assertContains(response, 'Proyecto Solar')
+                    self.assertNotContains(response, 'Red local')
+
+    def test_titulo_respeta_filtro_de_cliente(self):
+        response = self.client.get(reverse('cotizaciones:cotizacion_list'),
+                                   {'q': 'solar', 'q_cliente': 'Empresa Sur'})
+        self.assertFalse(response.context['cotizaciones'].exists())
+
+    def test_busqueda_ventas_por_cliente(self):
+        for parametros in [{'cliente': 'norte'}, {'q': 'NIT-123'}]:
+            response = self.client.get(reverse('cotizaciones:venta_list'), parametros)
+            self.assertEqual(response.context['ventas'].count(), 2)
+
+    def test_tabla_ventas_suma_pagos_sin_consultas_por_fila(self):
+        self.venta.pagos.create(monto=Decimal('3.25'), metodo_pago='EFECTIVO')
+        self.venta.pagos.create(monto=Decimal('6.75'), metodo_pago='EFECTIVO')
+        response = self.client.get(reverse('cotizaciones:venta_list'), {'q': 'solar'})
+        venta = list(response.context['ventas'])[0]
+        with self.assertNumQueries(0):
+            self.assertEqual(venta.total_pagado, Decimal('10.00'))
+            self.assertEqual(venta.saldo, venta.total - Decimal('10.00'))
