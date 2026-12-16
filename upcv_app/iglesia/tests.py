@@ -1,10 +1,10 @@
 import json
 
 from django.contrib.auth.models import Group, User
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
-from .models import OrdenCulto
+from .models import Iglesia, OrdenCulto
 from .plantilla import programa
 
 
@@ -34,7 +34,7 @@ class IglesiaTests(TestCase):
                 self.assertEqual(self.client.post(ruta).status_code, 403)
 
     def test_aislamiento_inverso(self):
-        self.assertRedirects(self.client.get('/iglesia/'), '/iglesia/acceso/')
+        self.assertContains(self.client.get('/iglesia/'), 'Editar ejemplo')
         self.client.force_login(self.comercial)
         self.assertEqual(self.client.get('/iglesia/').status_code, 403)
         self.assertEqual(self.client.post('/iglesia/nueva/').status_code, 403)
@@ -85,3 +85,60 @@ class IglesiaTests(TestCase):
         response = self.client.post(reverse('iglesia:editar', args=[orden.pk]), datos, follow=True)
         self.assertNotContains(response, 'Operador de cabina')
         self.assertNotContains(response, 'notas-finales')
+
+
+class PortalPublicoTests(TestCase):
+    def setUp(self):
+        self.datos = {'titulo': 'Celebración', 'fecha': '2026-12-06',
+                      'iglesia': 'Iglesia Central', 'secciones': json.dumps(programa())}
+
+    def test_portada_y_ejemplo_publicos(self):
+        self.assertRedirects(self.client.get('/'), '/iglesia/')
+        portada = self.client.get('/iglesia/')
+        self.assertContains(portada, 'Editar ejemplo')
+        self.assertNotContains(portada, 'Editar ejemplo del')
+        ejemplo = self.client.get('/iglesia/nueva/?modelo=ejemplo')
+        self.assertContains(ejemplo, 'Salmo 95')
+        self.assertNotContains(ejemplo, 'Marroquín')
+        self.assertNotContains(ejemplo, 'Rodas')
+
+    def test_iglesias_de_visitantes_aisladas(self):
+        respuesta = self.client.post('/iglesia/nueva/', self.datos, follow=True)
+        self.assertContains(respuesta, 'Descargar JPG')
+        orden = OrdenCulto.objects.get()
+        otro = Client()
+        otro.post('/iglesia/crear/', {'nombre': self.datos['iglesia']})
+        self.assertEqual(Iglesia.objects.count(), 2)
+        for url in [f'/iglesia/{orden.pk}/', f'/iglesia/{orden.pk}/editar/',
+                    f'/iglesia/{orden.pk}/duplicar/', f'/iglesia/comunidad/{orden.comunidad_id}/',
+                    f'/iglesia/comunidad/{orden.comunidad_id}/nueva/']:
+            with self.subTest(url=url):
+                self.assertEqual(otro.get(url).status_code, 404)
+                self.assertEqual(otro.post(url, self.datos).status_code, 404)
+        self.assertEqual(OrdenCulto.objects.count(), 1)
+
+    def test_paginacion_y_filtro_por_iglesia(self):
+        self.client.post('/iglesia/crear/', {'nombre': 'Norte'})
+        self.client.post('/iglesia/crear/', {'nombre': 'Sur'})
+        norte = Iglesia.objects.get(nombre='Norte')
+        sur = Iglesia.objects.get(nombre='Sur')
+        for i in range(12):
+            OrdenCulto.objects.create(comunidad=norte, titulo=f'Culto {i}', secciones=programa())
+        self.client.post(reverse('iglesia:nueva_en', args=[sur.pk]), self.datos)
+        url = reverse('iglesia:comunidad', args=[norte.pk])
+        self.assertEqual(len(self.client.get(url).context['pagina']), 10)
+        segunda = self.client.get(url, {'pagina': 2, 'q': 'Culto'})
+        self.assertEqual(len(segunda.context['pagina']), 2)
+        self.assertContains(segunda, 'q=Culto')
+        self.assertNotContains(segunda, 'Celebración')
+        self.assertEqual(sur.ordenes.count(), 1)
+
+    def test_miembros_no_ven_iglesias_ajenas(self):
+        for nombre in ['Uno', 'Dos']:
+            usuario = User.objects.create_user(nombre)
+            usuario.groups.add(Group.objects.get(name='Iglesia'))
+            self.client.force_login(usuario)
+            self.client.post('/iglesia/crear/', {'nombre': nombre})
+        self.assertNotContains(self.client.get('/iglesia/'), 'Uno')
+        url = reverse('iglesia:comunidad', args=[Iglesia.objects.get(nombre='Uno').pk])
+        self.assertEqual(self.client.get(url).status_code, 404)

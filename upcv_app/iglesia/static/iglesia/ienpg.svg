@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 15 370 450" role="img" aria-label="IENPG">
+ <defs>
+  <radialGradient id="gold" cx="70%" cy="26%" r="72%">
+   <stop stop-color="#fff"/><stop offset=".33" stop-color="#fff4bc"/><stop offset=".74" stop-color="#eab147"/><stop offset=".94" stop-color="#a55312"/><stop offset="1" stop-color="#ffdf92"/>
+  </radialGradient>
+  <linearGradient id="rim"><stop stop-color="#fff"/><stop offset=".4" stop-color="#b46d18"/><stop offset="1" stop-color="#fff9b5"/></linearGradient>
+  <pattern id="pages" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="white"/><path d="M0 3H6" stroke="#ead5bc"/></pattern>
+  <g id="book">
+   <path fill="#65000a" d="M240 314L61 331 57 343Q100 357 224 351L240 357Z"/>
+   <path fill="#e9dacd" stroke="#4a200f" stroke-width="3" d="M240 310L106 237 60 338Q90 347 185 343Q219 344 240 354Z"/>
+   <path fill="url(#pages)" stroke="#e7d3bf" d="M240 272Q185 212 149 235Q128 244 105 234L71 313Q119 322 148 314Q190 300 240 329Z"/>
+   <path fill="none" stroke="#c2ac9c" stroke-width="4" d="M240 324Q201 297 154 312Q120 323 71 315"/>
+   <path fill="#fff" d="M240 274Q192 230 159 237Q131 246 105 234Q134 240 157 230Q197 221 240 274"/>
+  </g>
+ </defs>
+ <g fill="#996627" stroke="#cd9826" stroke-width="7" stroke-linejoin="round">
+  <circle cx="163" cy="94" r="49"/><circle cx="163" cy="94" r="39" fill="#46260a"/>
+  <path d="M147 24H180L174 68Q171 84 187 82L234 77V111L188 105Q170 102 175 122L181 250H144L151 121Q155 101 137 105L93 111V77L138 82Q155 84 152 67Z"/>
+ </g>
+ <g fill="url(#gold)" stroke="#ffedbe" stroke-width="2">
+  <path d="M250 107Q250 182 292 201L296 217L270 243H336L309 217L312 201Q352 183 353 107Z"/>
+  <ellipse cx="302" cy="108" rx="51" ry="10" fill="url(#rim)"/>
+  <path d="M261 165Q284 163 302 186Q328 160 344 165Q302 233 261 165Z"/>
+  <circle cx="302" cy="211" r="11"/>
+ </g>
+ <use href="#book"/><use href="#book" transform="translate(480 0) scale(-1 1)"/>
+ <path fill="#be0017" d="M242 339L249 342Q226 382 185 367Q200 364 201 336L216 340L211 355Q226 357 242 339"/>
+ <path fill="#996627" fill-rule="evenodd" d="M66 374H82V460H66ZM100 374H153V389H117V409H148V423H117V445H154V460H100ZM171 460V374H188L223 431V374H239V460H222L187 404V460ZM259 460V374H292C331 374 331 432 292 432H276V460ZM276 389V417H291C308 417 308 389 291 389ZM407 380V399C380 375 352 392 352 417C352 443 371 451 393 444V428H374V414H410V456C368 473 334 450 334 418C334 379 371 361 407 380Z"/>
+</svg>

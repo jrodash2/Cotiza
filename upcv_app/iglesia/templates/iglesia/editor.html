@@ -1,9 +1,17 @@
 {% extends 'iglesia/base.html' %}
 {% load static %}
 {% block contenido %}
+{% if actual %}<a class="volver" href="{% url 'iglesia:comunidad' actual.pk %}">← {{ actual.nombre }}</a>
+{% else %}<a class="volver" href="{% url 'iglesia:inicio' %}">← Inicio</a>{% endif %}
+{% include 'iglesia/sesion.html' %}
 <h2 class="mb-3">{% if copiar %}Duplicar orden{% elif form.instance.pk %}Editar orden{% else %}Nueva orden de culto{% endif %}</h2>
 <form method="post" class="theme-form" id="editor">
   {% csrf_token %}
+  {% if not actual %}
+    <datalist id="mis-iglesias">
+      {% for nombre in nombres %}<option value="{{ nombre }}"></option>{% endfor %}
+    </datalist>
+  {% endif %}
   {% if form.errors %}<div class="alert alert-danger">Revisa los datos antes de guardar. {{ form.errors }}</div>{% endif %}
   <section class="card">
     <div class="card-body row g-3">
@@ -11,6 +19,9 @@
         <div class="{% if field.name == 'notas' %}col-12{% elif field.name == 'cargo' or field.name == 'celebrante' or field.name == 'operador' %}col-md-4{% else %}col-md-6{% endif %}">
           <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
+          {% if field.name == 'iglesia' %}
+            <small>{% if actual %}Nombre impreso. La orden se guardará en {{ actual.nombre }}.{% else %}Se guardará en la iglesia con este nombre. Si no existe, se creará al guardar.{% endif %}</small>
+          {% endif %}
         </div>
       {% endfor %}
     </div>
@@ -23,7 +34,7 @@
   <noscript>Activa JavaScript para editar el programa.</noscript>
   <div class="sticky-bottom bg-white border-top d-flex flex-wrap gap-2 py-3 px-2">
     <button type="button" class="btn btn-outline-primary me-auto" id="agregar">+ Sección</button>
-    <a class="btn btn-light" href="{% url 'iglesia:inicio' %}">Cancelar</a>
+    <a class="btn btn-light" href="{% if actual %}{% url 'iglesia:comunidad' actual.pk %}{% else %}{% url 'iglesia:inicio' %}{% endif %}">Cancelar</a>
     <button class="btn btn-primary" disabled id="guardar">Guardar y ver</button>
   </div>
 </form>

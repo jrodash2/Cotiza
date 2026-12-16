@@ -3,7 +3,8 @@
 <div class="login-card">
   <div class="login-main">
     <h3 class="font-primary mb-2">Iglesia</h3>
-    <p>Ingresa para preparar las órdenes de culto.</p>
+    <p>Ingresa para ver las órdenes de tu cuenta.</p>
+    <a class="volver" href="{% url 'iglesia:inicio' %}">Continuar como visitante</a>
     <form class="theme-form" method="post">
       {% csrf_token %}
       <div class="text-danger">{{ form.non_field_errors }}</div>

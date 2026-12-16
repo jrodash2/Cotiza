@@ -1,43 +1,100 @@
 {% extends 'iglesia/base.html' %}
 {% block contenido %}
-<h2 class="mb-2">Órdenes de culto</h2>
-<p class="text-dark mb-4">Prepara la liturgia, asigna las participaciones y guarda el programa para imprimirlo.</p>
-<div class="card">
-  <div class="card-body">
-    <h4 class="mb-3">Crear una orden</h4>
+{% if not actual %}
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="rule"></span> Liturgia presbiteriana</div>
+    <h1>Prepara tu <br><em>orden de culto</em></h1>
+    <p>Organiza las lecturas, los cantos y las participaciones de tu iglesia. Imprime el programa o compártelo en JPG.</p>
     <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-primary" href="{% url 'iglesia:nueva' %}">Usar plantilla de 5 secciones</a>
-      <a class="btn btn-outline-primary" href="{% url 'iglesia:nueva' %}?modelo=ejemplo">Editar ejemplo del 6 de diciembre</a>
-      <a class="btn btn-light" href="{% url 'iglesia:nueva' %}?modelo=blanco">Empezar en blanco</a>
+      <a class="btn btn-primary" href="{% url 'iglesia:nueva' %}">＋ Crear orden</a>
+      <a class="btn btn-outline-primary" href="{% url 'iglesia:nueva' %}?modelo=ejemplo">Editar ejemplo</a>
     </div>
   </div>
+  <div class="domingo"><span>{{ domingo|date:"d" }}</span><div>Próximo domingo<strong>{{ domingo|date:"F Y"|capfirst }}</strong></div></div>
+</section>
+<section id="iglesias">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <h2 class="mb-0">Mis iglesias</h2>
+    {% if iglesias %}<button class="btn btn-primary" onclick="document.getElementById('crear').showModal()">＋ Crear iglesia</button>{% endif %}
+  </div>
+  {% if iglesias %}
+    <div class="comunidades">
+      {% for iglesia in iglesias %}
+      <a class="comunidad" href="{% url 'iglesia:comunidad' iglesia.pk %}">
+        <b>{{ iglesia.nombre|first|upper }}</b>
+        <div><h3>{{ iglesia.nombre }}</h3>{{ iglesia.total }} orden{{ iglesia.total|pluralize:",es" }} de culto</div>
+        <span aria-hidden="true">→</span>
+      </a>
+      {% endfor %}
+    </div>
+    <dialog id="crear">
+      <form method="dialog"><button class="btn-close float-end" aria-label="Cerrar"></button></form>
+      <h3>Crear iglesia</h3>
+      {% include 'iglesia/crear.html' %}
+    </dialog>
+  {% else %}
+    <div class="primera">
+      <div><h3>Agrega tu primera iglesia</h3><p>Guarda juntas las órdenes de cada congregación.</p></div>
+      {% include 'iglesia/crear.html' %}
+    </div>
+  {% endif %}
+  {% include 'iglesia/sesion.html' %}
+</section>
+{% else %}
+<a class="volver" href="{% url 'iglesia:inicio' %}#iglesias">← Mis iglesias</a>
+<div class="cabecera">
+  <div class="eyebrow">Iglesia</div>
+  <h1>{{ actual.nombre }}</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'iglesia:nueva_en' actual.pk %}">＋ Crear orden</a>
+    <a class="btn btn-outline-primary" href="{% url 'iglesia:nueva_en' actual.pk %}?modelo=ejemplo">Editar ejemplo</a>
+    <a class="btn btn-light" href="{% url 'iglesia:nueva_en' actual.pk %}?modelo=blanco">Empezar en blanco</a>
+  </div>
 </div>
-<div class="card">
-  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-3">
-    <h4>Órdenes guardadas</h4>
-    <form class="input-group w-auto" role="search">
-      <input class="form-control" name="q" type="search" value="{{ q }}" placeholder="Título, iglesia o celebrante" aria-label="Buscar órdenes">
+<section class="panel">
+  <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap p-4">
+    <h2 class="mb-0">Órdenes guardadas</h2>
+    <form class="d-flex gap-2" role="search">
+      <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Título, celebrante u operador" aria-label="Buscar órdenes">
       <button class="btn btn-outline-primary">Buscar</button>
     </form>
   </div>
-  <div class="card-body">
-    {% for orden in ordenes %}
-      <article class="d-flex align-items-center justify-content-between flex-wrap gap-2 py-3 border-bottom">
-        <div class="text-break">
-          <div class="font-primary fw-semibold">{{ orden.fecha|date:"l j \d\e F \d\e Y"|capfirst }}</div>
-          <h5 class="my-1"><a href="{% url 'iglesia:detalle' orden.pk %}">{{ orden.titulo }}</a></h5>
-          {{ orden.iglesia }}{% if orden.celebrante %} · {{ orden.celebrante }}{% endif %}
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-sm btn-light" href="{% url 'iglesia:duplicar' orden.pk %}">Duplicar</a>
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'iglesia:editar' orden.pk %}">Editar</a>
-          <a class="btn btn-sm btn-primary" href="{% url 'iglesia:detalle' orden.pk %}">Ver e imprimir</a>
-        </div>
-      </article>
+  <table class="ordenes">
+    <thead><tr><th>Fecha</th><th>Orden de culto</th><th>Celebrante</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for orden in pagina %}
+      <tr>
+        <td>{{ orden.fecha|date:"d M Y" }}</td>
+        <td><a href="{% url 'iglesia:detalle' orden.pk %}">{{ orden.titulo }}</a></td>
+        <td>{{ orden.celebrante|default:"—" }}</td>
+        <td><div class="acciones">
+          <a href="{% url 'iglesia:detalle' orden.pk %}">Ver</a>
+          <a href="{% url 'iglesia:editar' orden.pk %}">Editar</a>
+          <a href="{% url 'iglesia:duplicar' orden.pk %}">Duplicar</a>
+          <a href="{% url 'iglesia:detalle' orden.pk %}?jpg=1" aria-label="Descargar JPG de {{ orden.titulo }}">↓ JPG</a>
+        </div></td>
+      </tr>
     {% empty %}
-      {% if q %}Sin coincidencias. <a href="{% url 'iglesia:inicio' %}">Ver todas</a>
-      {% else %}Aquí aparecerán las órdenes que guardes.{% endif %}
+      <tr><td colspan="4" class="text-center py-5">{% if q %}Sin coincidencias. <a href="?">Ver todas</a>{% else %}Crea tu primera orden para verla aquí.{% endif %}</td></tr>
     {% endfor %}
-  </div>
-</div>
+    </tbody>
+  </table>
+  {% if pagina %}
+  <footer class="p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}
+    <nav class="paginas" aria-label="Páginas">
+      {% if pagina.has_previous %}<a href="?q={{ q|urlencode }}&amp;pagina={{ pagina.previous_page_number }}" aria-label="Anterior">←</a>{% endif %}
+      {% for numero in numeros %}
+        {% if numero == pagina.number %}<strong aria-current="page">{{ numero }}</strong>
+        {% elif numero == pagina.paginator.ELLIPSIS %}{{ numero }}
+        {% else %}<a href="?q={{ q|urlencode }}&amp;pagina={{ numero }}">{{ numero }}</a>{% endif %}
+      {% endfor %}
+      {% if pagina.has_next %}<a href="?q={{ q|urlencode }}&amp;pagina={{ pagina.next_page_number }}" aria-label="Siguiente">→</a>{% endif %}
+    </nav>
+  </footer>
+  {% endif %}
+</section>
+{% include 'iglesia/sesion.html' %}
+{% endif %}
 {% endblock %}

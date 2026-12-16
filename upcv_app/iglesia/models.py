@@ -3,6 +3,7 @@ from django.utils import timezone
 
 
 class OrdenCulto(models.Model):
+    comunidad = models.ForeignKey('Iglesia', on_delete=models.PROTECT, related_name='ordenes')
     comite = models.CharField('Comité', max_length=200, blank=True, default='Comité de Liturgia')
     titulo = models.CharField('Título', max_length=200, default='Orden de culto')
     iglesia = models.CharField('Iglesia', max_length=250, blank=True,
@@ -19,3 +20,15 @@ class OrdenCulto(models.Model):
 
     def __str__(self):
         return f'{self.titulo} · {self.fecha:%d/%m/%Y}'
+
+
+class Iglesia(models.Model):
+    nombre = models.CharField(max_length=250)
+    miembros = models.ManyToManyField('auth.User', blank=True, related_name='iglesias')
+    visitante = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
+
+    class Meta:
+        ordering = ['nombre', 'pk']
+
+    def __str__(self):
+        return self.nombre

@@ -4,23 +4,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Órdenes de culto{% endblock %} | Iglesia</title>
-  {% include 'almacen/includes/riho_styles.html' %}
+  <title>{% block titulo %}Órdenes de culto{% endblock %} | IENPG</title>
+  <link rel="icon" href="{% static 'iglesia/ienpg.svg' %}">
+  <link rel="stylesheet" href="{% static 'assets/css/vendors/bootstrap.css' %}">
+  <link rel="stylesheet" href="{% static 'iglesia/portal.css' %}">
   <link rel="stylesheet" href="{% static 'iglesia/orden.css' %}">
 </head>
 <body>
-  {% if user.is_authenticated %}
-    <nav class="bg-primary d-print-none" aria-label="Iglesia">
-      <div class="container d-flex align-items-center gap-3 py-3 flex-wrap">
-        <a class="text-white fw-bold fs-5 me-auto" href="{% url 'iglesia:inicio' %}">Iglesia</a>
-        <a class="text-white" href="{% url 'iglesia:inicio' %}">Órdenes de culto</a>
-        <form method="post" action="{% url 'iglesia:salir' %}">
-          {% csrf_token %}
-          <button class="btn btn-sm btn-light">Salir</button>
-        </form>
-      </div>
+  <header class="mast d-print-none">
+    <nav class="container d-flex align-items-center gap-3" aria-label="Iglesia">
+      <a class="marca me-auto" href="{% url 'iglesia:inicio' %}">
+        <img src="{% static 'iglesia/ienpg.svg' %}" alt="IENPG" width="54" height="66">
+        <span>Órdenes de culto</span>
+      </a>
+      <a class="navitem" href="{% url 'iglesia:inicio' %}#iglesias">Mis iglesias</a>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'iglesia:salir' %}">{% csrf_token %}<button class="btn btn-outline-primary">Salir</button></form>
+      {% else %}
+        <a class="btn btn-outline-primary" href="{% url 'iglesia:acceso' %}">Ingresar</a>
+      {% endif %}
     </nav>
-  {% endif %}
+  </header>
   <main class="container py-4">{% block contenido %}{% endblock %}</main>
 </body>
 </html>

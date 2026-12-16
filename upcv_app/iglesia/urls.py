@@ -5,6 +5,9 @@ from . import views
 app_name = 'iglesia'
 urlpatterns = [
     path('', views.inicio, name='inicio'),
+    path('crear/', views.crear_iglesia, name='crear'),
+    path('comunidad/<int:iglesia_id>/', views.inicio, name='comunidad'),
+    path('comunidad/<int:iglesia_id>/nueva/', views.editar, name='nueva_en'),
     path('acceso/', views.Acceso.as_view(), name='acceso'),
     path('salir/', views.salir, name='salir'),
     path('nueva/', views.editar, name='nueva'),
