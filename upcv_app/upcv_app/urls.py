@@ -5,12 +5,12 @@ from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 
 urlpatterns = [
-    path('iglesia/', include('iglesia.urls')),
+    path('', include('iglesia.urls')),
     path('admin/', admin.site.urls),
     path('almacen/', include('almacen_app.urls')),  # Incluye las URLs de tu aplicación
     path('cotizaciones/', include('cotizaciones_app.urls')),
     path('servicio-tecnico/', include('servicio_tecnico.urls')),
-    path('', include('almacen_app.urls')),  # Esto redirige la raíz al signin o vista principal
+    path('', include('almacen_app.urls')),
     path('password_reset/', auth_views.PasswordResetView.as_view(template_name='almacen/password_reset_form.html'), name='password_reset'),
     path('password_reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='almacen/password_reset_done.html'), name='password_reset_done'),
     path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='almacen/password_reset_confirm.html'), name='password_reset_confirm'),

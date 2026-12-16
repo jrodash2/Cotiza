@@ -197,8 +197,6 @@ def user_delete(request, user_id):
 
 
 def home(request):
-    if request.path_info == '/':
-        return redirect('iglesia:inicio')
     return render(request, 'almacen/login.html')
 
 from datetime import timedelta

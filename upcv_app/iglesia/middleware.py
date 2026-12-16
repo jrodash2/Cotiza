@@ -18,7 +18,7 @@ class AccesoIglesia:
     def __call__(self, request):
         ruta = request.path_info
         inicio = reverse('iglesia:inicio')
-        en_iglesia = ruta.startswith(inicio)
+        en_iglesia = ruta == inicio or ruta.startswith('/iglesia/')
         miembro = es_iglesia(request.user)
         if miembro and not en_iglesia and not ruta.startswith((
             settings.STATIC_URL + 'assets/css/', settings.STATIC_URL + 'assets/fonts/',

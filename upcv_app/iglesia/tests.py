@@ -19,18 +19,19 @@ class IglesiaTests(TestCase):
     def test_iglesia_tiene_prioridad_en_acceso_general(self):
         self.miembro.groups.add(Group.objects.get(name='Administrador'))
         response = self.client.post('/signin/', {'username': 'liturgia', 'password': 'clave-de-prueba'})
-        self.assertRedirects(response, '/iglesia/')
-        menu = self.client.get('/iglesia/')
+        self.assertRedirects(response, '/')
+        menu = self.client.get('/')
         self.assertContains(menu, 'Órdenes de culto')
         for texto in ['Tecnologías de Guatemala', 'Cotiza', 'Almacén', 'Servicio técnico']:
             self.assertNotContains(menu, texto)
 
     def test_no_accede_a_modulos_comerciales(self):
         self.client.force_login(self.miembro)
-        for ruta in ['/', '/admin/', '/usuario/crear/', '/dahsboard/', '/almacen/dahsboard/',
+        self.assertContains(self.client.get('/'), 'Órdenes de culto')
+        for ruta in ['/admin/', '/usuario/crear/', '/dahsboard/', '/almacen/dahsboard/',
                      '/cotizaciones/', '/cotizaciones/ventas/', '/servicio-tecnico/', '/media/logo.png']:
             with self.subTest(ruta=ruta):
-                self.assertRedirects(self.client.get(ruta), '/iglesia/', fetch_redirect_response=False)
+                self.assertRedirects(self.client.get(ruta), '/', fetch_redirect_response=False)
                 self.assertEqual(self.client.post(ruta).status_code, 403)
 
     def test_entrada_cotizaciones(self):
@@ -40,7 +41,7 @@ class IglesiaTests(TestCase):
         self.comercial.save()
         respuesta = self.client.post('/cotizaciones/login/', {'username': 'comercial', 'password': 'clave-prueba'})
         self.assertRedirects(respuesta, '/cotizaciones/')
-        self.assertRedirects(self.client.get('/'), '/iglesia/')
+        self.assertContains(self.client.get('/'), 'Editar ejemplo')
 
     def test_himnos_del_ejemplo(self):
         himnos = [(a['nombre'], a['detalle']) for s in programa(True)
@@ -52,9 +53,9 @@ class IglesiaTests(TestCase):
         self.assertEqual(programa()[0]['actos'][1]['nombre'], 'Himno #')
 
     def test_portal_publico_para_cuentas_comerciales(self):
-        self.assertContains(self.client.get('/iglesia/'), 'Editar ejemplo')
+        self.assertContains(self.client.get('/'), 'Editar ejemplo')
         self.client.force_login(self.comercial)
-        self.assertEqual(self.client.get('/iglesia/').status_code, 200)
+        self.assertEqual(self.client.get('/').status_code, 200)
         self.assertEqual(self.client.get('/iglesia/nueva/').status_code, 200)
         self.assertEqual(self.client.get('/cotizaciones/').status_code, 200)
 
@@ -111,8 +112,8 @@ class PortalPublicoTests(TestCase):
                       'iglesia': 'Iglesia Central', 'secciones': json.dumps(programa())}
 
     def test_portada_y_ejemplo_publicos(self):
-        self.assertRedirects(self.client.get('/'), '/iglesia/')
-        portada = self.client.get('/iglesia/')
+        self.assertRedirects(self.client.get('/iglesia/'), '/')
+        portada = self.client.get('/')
         self.assertContains(portada, 'Editar ejemplo')
         self.assertNotContains(portada, 'Editar ejemplo del')
         ejemplo = self.client.get('/iglesia/nueva/?modelo=ejemplo')
@@ -141,7 +142,7 @@ class PortalPublicoTests(TestCase):
         copia = otro.post(url + 'duplicar/', self.datos, follow=True)
         self.assertContains(copia, '>Editar<')
         self.assertEqual(OrdenCulto.objects.count(), 2)
-        self.assertRedirects(otro.get('/iglesia/acceso/'), '/iglesia/')
+        self.assertRedirects(otro.get('/iglesia/acceso/'), '/')
 
     def test_paginacion_y_filtro_por_iglesia(self):
         self.client.post('/iglesia/crear/', {'nombre': 'Norte'})
@@ -165,7 +166,7 @@ class PortalPublicoTests(TestCase):
             usuario.groups.add(Group.objects.get(name='Iglesia'))
             self.client.force_login(usuario)
             self.client.post('/iglesia/crear/', {'nombre': nombre})
-        self.assertContains(self.client.get('/iglesia/'), 'Uno')
+        self.assertContains(self.client.get('/'), 'Uno')
         url = reverse('iglesia:comunidad', args=[Iglesia.objects.get(nombre='Uno').pk])
         self.assertEqual(self.client.get(url).status_code, 200)
 
@@ -173,7 +174,7 @@ class PortalPublicoTests(TestCase):
         self.client.post('/iglesia/crear/', {'nombre': self.datos['iglesia'], 'direccion': 'Zona 1'})
         iglesia = Iglesia.objects.get(nombre=self.datos['iglesia'])
         url = reverse('iglesia:direccion', args=[iglesia.pk])
-        self.assertContains(Client().get('/iglesia/'), 'Zona 1')
+        self.assertContains(Client().get('/'), 'Zona 1')
         self.assertEqual(Client().post(url, {'direccion': 'Otra'}).status_code, 403)
         self.client.post(url, {'direccion': 'Zona 2'})
         respuesta = self.client.post('/iglesia/nueva/', self.datos, follow=True)
