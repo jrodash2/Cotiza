@@ -1,3 +1,4 @@
+from iglesia.middleware import es_iglesia
 from datetime import datetime, timezone
 from venv import logger
 from django.forms import IntegerField
@@ -340,6 +341,8 @@ def signin(request):
             
             # Si el usuario es encontrado, se inicia sesión
             auth_login(request, user)
+            if es_iglesia(user):
+                return redirect("iglesia:inicio")
             
             # Ahora verificamos los grupos
             for g in user.groups.all():

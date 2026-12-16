@@ -5,6 +5,7 @@ from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 
 urlpatterns = [
+    path('iglesia/', include('iglesia.urls')),
     path('admin/', admin.site.urls),
     path('almacen/', include('almacen_app.urls')),  # Incluye las URLs de tu aplicación
     path('cotizaciones/', include('cotizaciones_app.urls')),

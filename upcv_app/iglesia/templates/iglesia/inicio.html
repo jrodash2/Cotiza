@@ -1,0 +1,43 @@
+{% extends 'iglesia/base.html' %}
+{% block contenido %}
+<h2 class="mb-2">Órdenes de culto</h2>
+<p class="text-dark mb-4">Prepara la liturgia, asigna las participaciones y guarda el programa para imprimirlo.</p>
+<div class="card">
+  <div class="card-body">
+    <h4 class="mb-3">Crear una orden</h4>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="{% url 'iglesia:nueva' %}">Usar plantilla de 5 secciones</a>
+      <a class="btn btn-outline-primary" href="{% url 'iglesia:nueva' %}?modelo=ejemplo">Editar ejemplo del 6 de diciembre</a>
+      <a class="btn btn-light" href="{% url 'iglesia:nueva' %}?modelo=blanco">Empezar en blanco</a>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <h4>Órdenes guardadas</h4>
+    <form class="input-group w-auto" role="search">
+      <input class="form-control" name="q" type="search" value="{{ q }}" placeholder="Título, iglesia o celebrante" aria-label="Buscar órdenes">
+      <button class="btn btn-outline-primary">Buscar</button>
+    </form>
+  </div>
+  <div class="card-body">
+    {% for orden in ordenes %}
+      <article class="d-flex align-items-center justify-content-between flex-wrap gap-2 py-3 border-bottom">
+        <div class="text-break">
+          <div class="font-primary fw-semibold">{{ orden.fecha|date:"l j \d\e F \d\e Y"|capfirst }}</div>
+          <h5 class="my-1"><a href="{% url 'iglesia:detalle' orden.pk %}">{{ orden.titulo }}</a></h5>
+          {{ orden.iglesia }}{% if orden.celebrante %} · {{ orden.celebrante }}{% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-light" href="{% url 'iglesia:duplicar' orden.pk %}">Duplicar</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'iglesia:editar' orden.pk %}">Editar</a>
+          <a class="btn btn-sm btn-primary" href="{% url 'iglesia:detalle' orden.pk %}">Ver e imprimir</a>
+        </div>
+      </article>
+    {% empty %}
+      {% if q %}Sin coincidencias. <a href="{% url 'iglesia:inicio' %}">Ver todas</a>
+      {% else %}Aquí aparecerán las órdenes que guardes.{% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

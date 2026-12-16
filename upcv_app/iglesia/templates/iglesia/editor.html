@@ -1,0 +1,57 @@
+{% extends 'iglesia/base.html' %}
+{% load static %}
+{% block contenido %}
+<h2 class="mb-3">{% if copiar %}Duplicar orden{% elif form.instance.pk %}Editar orden{% else %}Nueva orden de culto{% endif %}</h2>
+<form method="post" class="theme-form" id="editor">
+  {% csrf_token %}
+  {% if form.errors %}<div class="alert alert-danger">Revisa los datos antes de guardar. {{ form.errors }}</div>{% endif %}
+  <section class="card">
+    <div class="card-body row g-3">
+      {% for field in form.visible_fields %}
+        <div class="{% if field.name == 'notas' %}col-12{% else %}col-md-6{% endif %}">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <h3>Programa</h3>
+  <p class="text-dark mb-3">Cambia cualquier texto. Usa las flechas para ordenar las secciones y actividades. La numeración se actualiza sola.</p>
+  {{ bloques|json_script:"programa" }}
+  <input type="hidden" name="secciones" id="secciones">
+  <div id="bloques"></div>
+  <noscript>Activa JavaScript para editar el programa.</noscript>
+  <div class="sticky-bottom bg-white border-top d-flex flex-wrap gap-2 py-3 px-2">
+    <button type="button" class="btn btn-outline-primary me-auto" id="agregar">+ Sección</button>
+    <a class="btn btn-light" href="{% url 'iglesia:inicio' %}">Cancelar</a>
+    <button class="btn btn-primary" disabled id="guardar">Guardar y ver</button>
+  </div>
+</form>
+<template id="seccion">
+  <section class="card">
+    <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+      <span class="badge badge-primary numero"></span>
+      <input class="form-control flex-grow-1 w-auto" aria-label="Título de sección" placeholder="Título de sección">
+      <button type="button" class="btn btn-light btn-sm plegar" aria-expanded="true">Contraer</button>
+    </div>
+    <div class="card-body">
+      <ol class="ps-3"></ol>
+      <button type="button" class="btn btn-outline-primary btn-sm">+ Actividad</button>
+    </div>
+  </section>
+</template>
+<template id="acto">
+  <li class="pb-3 mb-3 border-bottom">
+    <div class="row g-2 align-items-start">
+      <div class="col-lg-4"><input class="form-control" placeholder="Actividad, por ejemplo Himno" aria-label="Actividad"></div>
+      <div class="col-lg"><textarea rows="2" class="form-control" placeholder="Lectura, participante o contenido" aria-label="Detalle"></textarea></div>
+      <div class="col-lg-auto"></div>
+    </div>
+    <details class="mt-1">
+      <summary class="font-primary">Tema o nota adicional</summary>
+      <textarea rows="2" class="form-control mt-2" aria-label="Tema o nota"></textarea>
+    </details>
+  </li>
+</template>
+<script src="{% static 'iglesia/editor.js' %}" defer></script>
+{% endblock %}

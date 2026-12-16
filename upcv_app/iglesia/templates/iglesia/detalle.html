@@ -1,0 +1,37 @@
+{% extends 'iglesia/base.html' %}
+{% block titulo %}{{ orden.titulo }} · {{ orden.fecha|date:"Y-m-d" }}{% endblock %}
+{% block contenido %}
+<div class="d-flex gap-2 mb-3 justify-content-center flex-wrap d-print-none">
+  <a class="btn btn-outline-primary" href="{% url 'iglesia:editar' orden.pk %}">Editar</a>
+  <a class="btn btn-outline-primary" href="{% url 'iglesia:duplicar' orden.pk %}">Duplicar</a>
+  <button class="btn btn-primary" onclick="window.print()">Imprimir o guardar PDF</button>
+</div>
+<article class="hoja">
+  <header>
+    <div>{{ orden.comite }}</div>
+    <h1>{{ orden.titulo }}</h1>
+    <div>{{ orden.iglesia }}</div>
+  </header>
+  <div class="fecha">{{ orden.fecha|date:"l d \d\e F \d\e Y" }}</div>
+  {% if orden.celebrante %}{{ orden.cargo }} <u>{{ orden.celebrante }}</u>{% endif %}
+  <ol class="programa">
+    {% for seccion in orden.secciones %}
+      <li>
+        <h2>{{ seccion.titulo }}</h2>
+        <ol>
+          {% for acto in seccion.actos %}
+            <li>
+              <div class="linea">
+                <span>{{ acto.nombre }}</span>
+                {% if acto.detalle %}<span>{{ acto.detalle }}</span>{% endif %}
+              </div>
+              {% if acto.nota %}<div class="nota">{{ acto.nota }}</div>{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </li>
+    {% endfor %}
+  </ol>
+  <div class="nota">{{ orden.notas }}</div>
+</article>
+{% endblock %}

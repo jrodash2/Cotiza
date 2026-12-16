@@ -1,0 +1,18 @@
+{% extends 'iglesia/base.html' %}
+{% block contenido %}
+<div class="login-card">
+  <div class="login-main">
+    <h3 class="font-primary mb-2">Iglesia</h3>
+    <p>Ingresa para preparar las órdenes de culto.</p>
+    <form class="theme-form" method="post">
+      {% csrf_token %}
+      <div class="text-danger">{{ form.non_field_errors }}</div>
+      <label class="form-label" for="usuario">Usuario</label>
+      <input class="form-control mb-3" id="usuario" name="username" autocomplete="username" value="{{ form.username.value|default:'' }}" required>
+      <label class="form-label" for="clave">Contraseña</label>
+      <input class="form-control mb-3" id="clave" type="password" name="password" autocomplete="current-password" required>
+      <button class="btn btn-primary w-100">Entrar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

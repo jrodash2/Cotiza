@@ -3,6 +3,8 @@ from .models import FraseMotivacional
 import random
 
 def frase_del_dia(request):
+    if getattr(request.resolver_match, "namespace", None) == "iglesia":
+        return {}
     # Obtener todas las frases
     frases = FraseMotivacional.objects.all()
     
@@ -18,6 +20,8 @@ def frase_del_dia(request):
     }
 
 def grupo_usuario(request):
+    if getattr(request.resolver_match, "namespace", None) == "iglesia":
+        return {}
     if not request.user.is_authenticated:
         return {}
     return {
@@ -30,6 +34,8 @@ def grupo_usuario(request):
 from .models import Institucion
 
 def datos_institucion(request):
+    if getattr(request.resolver_match, "namespace", None) == "iglesia":
+        return {}
     try:
         institucion = Institucion.objects.first()
     except Institucion.DoesNotExist:
@@ -41,6 +47,8 @@ def datos_institucion(request):
 
 
 def institucion_global(request):
+    if getattr(request.resolver_match, "namespace", None) == "iglesia":
+        return {}
     institucion = Institucion.objects.first()
     return {
         'institucion': institucion

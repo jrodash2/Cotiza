@@ -1,0 +1,42 @@
+#editor input, #editor textarea { scroll-margin-block: 6rem; }
+#editor ol { list-style: decimal; }
+.hoja {
+  background: white;
+  color: #202124;
+  max-width: 216mm;
+  margin: auto;
+  padding: clamp(1rem, 5vw, 16mm);
+  font: 11pt/1.4 Arial, sans-serif;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.hoja header { text-align: center; }
+.hoja header, .hoja .fecha, .programa h2 { text-transform: uppercase; }
+.hoja h1, .hoja h2 { font: bold 1em/1.4 Arial, sans-serif; margin: 0; color: inherit; }
+.hoja .fecha { margin: 1.3em 0 .7em; }
+.hoja ol { padding: 0; margin: 0; }
+.programa { counter-reset: seccion; }
+.programa > li { counter-increment: seccion; list-style: none; }
+.programa h2 { margin: 1em 0 .45em; break-after: avoid; }
+.programa h2:not(:empty)::before { content: counter(seccion, upper-roman) ". "; }
+.programa ol { padding-left: 1.6em; }
+.programa ol li { list-style: decimal; break-inside: avoid; margin-bottom: .18em; }
+.hoja .linea { display: flex; gap: .5em; align-items: baseline; white-space: pre-wrap; }
+.hoja .linea span:first-child:not(:last-child) {
+  display: flex;
+  align-items: baseline;
+  flex: 0 0 34%;
+}
+.hoja .linea span:first-child:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid;
+  margin-left: .4em;
+}
+.hoja .nota { white-space: pre-wrap; padding-left: 1em; }
+@page { size: letter; margin: 12mm 15mm; }
+@media print {
+  body { background: white !important; }
+  main.container, .hoja { padding: 0 !important; margin: 0; max-width: none; }
+  .hoja { font-size: 10.5pt; line-height: 1.25; }
+}

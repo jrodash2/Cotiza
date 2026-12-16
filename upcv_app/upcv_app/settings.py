@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'almacen_app.apps.AlmacenAppConfig',  # ✅ solo esta línea
     'cotizaciones_app.apps.CotizacionesAppConfig',
     'servicio_tecnico.apps.ServicioTecnicoConfig',
+    'iglesia',
 ]
 
 
@@ -51,6 +52,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'iglesia.middleware.AccesoIglesia',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

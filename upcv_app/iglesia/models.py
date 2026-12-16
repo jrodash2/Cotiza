@@ -1,0 +1,20 @@
+from django.db import models
+from django.utils import timezone
+
+
+class OrdenCulto(models.Model):
+    comite = models.CharField('Comité', max_length=200, blank=True, default='Comité de Liturgia')
+    titulo = models.CharField('Título', max_length=200, default='Orden de culto')
+    iglesia = models.CharField('Iglesia', max_length=250, blank=True,
+                               default='Iglesia Evangélica Presbiteriana Monte de Santidad')
+    fecha = models.DateField('Fecha', default=timezone.localdate)
+    cargo = models.CharField('Función', max_length=100, blank=True, default='Celebrante')
+    celebrante = models.CharField('Nombre', max_length=200, blank=True)
+    secciones = models.JSONField()
+    notas = models.TextField('Notas finales', blank=True)
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+
+    def __str__(self):
+        return f'{self.titulo} · {self.fecha:%d/%m/%Y}'

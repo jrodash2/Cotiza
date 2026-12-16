@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Órdenes de culto{% endblock %} | Iglesia</title>
+  {% include 'almacen/includes/riho_styles.html' %}
+  <link rel="stylesheet" href="{% static 'iglesia/orden.css' %}">
+</head>
+<body>
+  {% if user.is_authenticated %}
+    <nav class="bg-primary d-print-none" aria-label="Iglesia">
+      <div class="container d-flex align-items-center gap-3 py-3 flex-wrap">
+        <a class="text-white fw-bold fs-5 me-auto" href="{% url 'iglesia:inicio' %}">Iglesia</a>
+        <a class="text-white" href="{% url 'iglesia:inicio' %}">Órdenes de culto</a>
+        <form method="post" action="{% url 'iglesia:salir' %}">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-light">Salir</button>
+        </form>
+      </div>
+    </nav>
+  {% endif %}
+  <main class="container py-4">{% block contenido %}{% endblock %}</main>
+</body>
+</html>
