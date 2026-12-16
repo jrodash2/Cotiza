@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="d-flex gap-2 mb-3 justify-content-center flex-wrap d-print-none">
   <a class="btn btn-light" href="{% url 'iglesia:comunidad' actual.pk %}">← Órdenes guardadas</a>
-  <a class="btn btn-outline-primary" href="{% url 'iglesia:editar' orden.pk %}">Editar</a>
+  {% if editable %}<a class="btn btn-outline-primary" href="{% url 'iglesia:editar' orden.pk %}">Editar</a>{% endif %}
   <a class="btn btn-outline-primary" href="{% url 'iglesia:duplicar' orden.pk %}">Duplicar</a>
   <button class="btn btn-primary" id="jpg" data-fecha="{{ orden.fecha|date:'Y-m-d' }}" data-id="{{ orden.pk }}">↓ Descargar JPG</button>
   <button class="btn btn-outline-primary" onclick="window.print()">Imprimir o guardar PDF</button>
@@ -13,6 +13,7 @@
 <script src="{% static 'iglesia/jpg.js' %}" defer></script>
 <article class="hoja">
   <header>
+    <img class="sello" src="{% static 'iglesia/ienpg.svg' %}" alt="IENPG">
     <div>{{ orden.comite }}</div>
     <h1>{{ orden.titulo }}</h1>
     <div>{{ orden.iglesia }}</div>
@@ -41,5 +42,7 @@
     {% endfor %}
   </ol>
   {% if orden.notas %}<div class="notas-finales">{{ orden.notas }}</div>{% endif %}
+  <div class="firma">{% include 'iglesia/credito.html' %}</div>
 </article>
 {% endblock %}
+{% block pie %}{% endblock %}

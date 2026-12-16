@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
@@ -8,7 +9,7 @@ urlpatterns = [
     path('crear/', views.crear_iglesia, name='crear'),
     path('comunidad/<int:iglesia_id>/', views.inicio, name='comunidad'),
     path('comunidad/<int:iglesia_id>/nueva/', views.editar, name='nueva_en'),
-    path('acceso/', views.Acceso.as_view(), name='acceso'),
+    path('acceso/', RedirectView.as_view(pattern_name='iglesia:inicio')),
     path('salir/', views.salir, name='salir'),
     path('nueva/', views.editar, name='nueva'),
     path('<int:pk>/', views.detalle, name='detalle'),

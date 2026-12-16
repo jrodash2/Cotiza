@@ -17,14 +17,13 @@
         <img src="{% static 'iglesia/ienpg.svg' %}" alt="IENPG" width="54" height="66">
         <span>Órdenes de culto</span>
       </a>
-      <a class="navitem" href="{% url 'iglesia:inicio' %}#iglesias">Mis iglesias</a>
+      <a class="navitem" href="{% url 'iglesia:inicio' %}#iglesias">Iglesias</a>
       {% if user.is_authenticated %}
         <form method="post" action="{% url 'iglesia:salir' %}">{% csrf_token %}<button class="btn btn-outline-primary">Salir</button></form>
-      {% else %}
-        <a class="btn btn-outline-primary" href="{% url 'iglesia:acceso' %}">Ingresar</a>
       {% endif %}
     </nav>
   </header>
   <main class="container py-4">{% block contenido %}{% endblock %}</main>
+  {% block pie %}<footer class="credito container d-print-none">{% include 'iglesia/credito.html' %}</footer>{% endblock %}
 </body>
 </html>

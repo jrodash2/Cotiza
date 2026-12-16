@@ -33,11 +33,11 @@ class IglesiaTests(TestCase):
                 self.assertRedirects(self.client.get(ruta), '/iglesia/', fetch_redirect_response=False)
                 self.assertEqual(self.client.post(ruta).status_code, 403)
 
-    def test_aislamiento_inverso(self):
+    def test_portal_publico_para_cuentas_comerciales(self):
         self.assertContains(self.client.get('/iglesia/'), 'Editar ejemplo')
         self.client.force_login(self.comercial)
-        self.assertEqual(self.client.get('/iglesia/').status_code, 403)
-        self.assertEqual(self.client.post('/iglesia/nueva/').status_code, 403)
+        self.assertEqual(self.client.get('/iglesia/').status_code, 200)
+        self.assertEqual(self.client.get('/iglesia/nueva/').status_code, 200)
         self.assertEqual(self.client.get('/cotizaciones/').status_code, 200)
 
     def test_crear_editar_duplicar(self):
@@ -100,22 +100,27 @@ class PortalPublicoTests(TestCase):
         ejemplo = self.client.get('/iglesia/nueva/?modelo=ejemplo')
         self.assertContains(ejemplo, 'Salmo 95')
         self.assertNotContains(ejemplo, 'Marroquín')
-        self.assertNotContains(ejemplo, 'Rodas')
+        self.assertNotContains(ejemplo, 'Hno. Julio Rodas')
 
-    def test_iglesias_de_visitantes_aisladas(self):
+    def test_lectura_publica_y_edicion_protegida(self):
         respuesta = self.client.post('/iglesia/nueva/', self.datos, follow=True)
         self.assertContains(respuesta, 'Descargar JPG')
         orden = OrdenCulto.objects.get()
         otro = Client()
         otro.post('/iglesia/crear/', {'nombre': self.datos['iglesia']})
-        self.assertEqual(Iglesia.objects.count(), 2)
-        for url in [f'/iglesia/{orden.pk}/', f'/iglesia/{orden.pk}/editar/',
-                    f'/iglesia/{orden.pk}/duplicar/', f'/iglesia/comunidad/{orden.comunidad_id}/',
-                    f'/iglesia/comunidad/{orden.comunidad_id}/nueva/']:
-            with self.subTest(url=url):
-                self.assertEqual(otro.get(url).status_code, 404)
-                self.assertEqual(otro.post(url, self.datos).status_code, 404)
-        self.assertEqual(OrdenCulto.objects.count(), 1)
+        self.assertEqual(Iglesia.objects.count(), 1)
+        url = f'/iglesia/{orden.pk}/'
+        detalle = otro.get(url)
+        self.assertContains(detalle, 'ienpg.svg')
+        self.assertContains(detalle, 'Julio Rodas')
+        self.assertNotContains(detalle, '>Editar<')
+        self.assertContains(otro.get(f'/iglesia/comunidad/{orden.comunidad_id}/'), orden.titulo)
+        self.assertEqual(otro.get(url + 'editar/').status_code, 403)
+        self.assertEqual(otro.post(url + 'editar/', self.datos).status_code, 403)
+        copia = otro.post(url + 'duplicar/', self.datos, follow=True)
+        self.assertContains(copia, '>Editar<')
+        self.assertEqual(OrdenCulto.objects.count(), 2)
+        self.assertRedirects(otro.get('/iglesia/acceso/'), '/iglesia/')
 
     def test_paginacion_y_filtro_por_iglesia(self):
         self.client.post('/iglesia/crear/', {'nombre': 'Norte'})
@@ -133,12 +138,12 @@ class PortalPublicoTests(TestCase):
         self.assertNotContains(segunda, 'Celebración')
         self.assertEqual(sur.ordenes.count(), 1)
 
-    def test_miembros_no_ven_iglesias_ajenas(self):
+    def test_directorio_compartido(self):
         for nombre in ['Uno', 'Dos']:
             usuario = User.objects.create_user(nombre)
             usuario.groups.add(Group.objects.get(name='Iglesia'))
             self.client.force_login(usuario)
             self.client.post('/iglesia/crear/', {'nombre': nombre})
-        self.assertNotContains(self.client.get('/iglesia/'), 'Uno')
+        self.assertContains(self.client.get('/iglesia/'), 'Uno')
         url = reverse('iglesia:comunidad', args=[Iglesia.objects.get(nombre='Uno').pk])
-        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(url).status_code, 200)

@@ -3,7 +3,7 @@
 {% block contenido %}
 {% if actual %}<a class="volver" href="{% url 'iglesia:comunidad' actual.pk %}">← {{ actual.nombre }}</a>
 {% else %}<a class="volver" href="{% url 'iglesia:inicio' %}">← Inicio</a>{% endif %}
-{% include 'iglesia/sesion.html' %}
+<p class="aviso">Al guardar, la orden será pública, incluidos los nombres y las notas. Desde este navegador podrás editarla mientras conserves la sesión.</p>
 <h2 class="mb-3">{% if copiar %}Duplicar orden{% elif form.instance.pk %}Editar orden{% else %}Nueva orden de culto{% endif %}</h2>
 <form method="post" class="theme-form" id="editor">
   {% csrf_token %}

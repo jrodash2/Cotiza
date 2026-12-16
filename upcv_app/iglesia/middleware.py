@@ -20,13 +20,7 @@ class AccesoIglesia:
         inicio = reverse('iglesia:inicio')
         en_iglesia = ruta.startswith(inicio)
         miembro = es_iglesia(request.user)
-        if en_iglesia:
-            acceso = reverse('iglesia:acceso')
-            if request.user.is_authenticated and not miembro:
-                return HttpResponseForbidden('Acceso exclusivo para el grupo Iglesia.')
-            if miembro and ruta == acceso:
-                return redirect(inicio)
-        elif miembro and not ruta.startswith((
+        if miembro and not en_iglesia and not ruta.startswith((
             settings.STATIC_URL + 'assets/css/', settings.STATIC_URL + 'assets/fonts/',
             settings.STATIC_URL + 'assets/images/login/', settings.STATIC_URL + 'iglesia/',
         )):
