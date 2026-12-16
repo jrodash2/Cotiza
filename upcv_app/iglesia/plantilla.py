@@ -8,16 +8,16 @@ def programa(ejemplo=False):
     bloques = [
         seccion('Llamamiento a la adoración',
                 ('Lectura bíblica', 'Salmo 95:1-3'),
-                ('Himno #', '90 Venid fieles todos'),
+                ('Himno # 90', 'Venid fieles todos'),
                 ('Oración de invocación', 'Hna. Nasly Vargas'),
                 ('Bienvenida', ''),
-                ('Himno #', '97 Oíd un son en alta esfera'),
+                ('Himno # 97', 'Oíd un son en alta esfera'),
                 ('Participación de Adviento y jóvenes', ''),
                 ('Coros', 'Mi corazón contento está · Viva la fe, viva la esperanza, viva el amor · Testifiquemos · Solamente en Cristo')),
         seccion('Confesión y súplica de perdón',
                 ('Oración', 'Hna. Loida Mendoza'),
                 ('Lectura', 'Números 14:17-19'),
-                ('Himno #', '52 (anexo) Al mundo paz nació Jesús')),
+                ('Himno # 52 (anexo)', 'Al mundo paz nació Jesús')),
         seccion('Proclamación de la palabra',
                 ('Oración de iluminación', 'Hna. Gilma Marroquín'),
                 ('Lectura bíblica A.T.', 'Isaías 40:1-11 · Hna. Monserrat de León'),
@@ -30,7 +30,7 @@ def programa(ejemplo=False):
                 ('Oración', 'Hna. Sheny de Cruz')),
         seccion('Envío a la misión',
                 ('Anuncios y privilegios', 'Hno. Constantino Sánchez'),
-                ('Himno #', '35 Dios te bendiga'),
+                ('Himno # 35', 'Dios te bendiga'),
                 ('Oración final', 'Hna. Gilda Reyes')),
     ]
     if ejemplo:
@@ -38,5 +38,7 @@ def programa(ejemplo=False):
     else:
         for bloque in bloques:
             for acto in bloque['actos']:
+                if acto['nombre'].startswith('Himno #'):
+                    acto['nombre'] = 'Himno #'
                 acto['detalle'] = ''
     return bloques

@@ -1,11 +1,13 @@
 from django.urls import path
 
+from almacen_app.views import signin
 from . import views
 
 
 app_name = 'cotizaciones'
 
 urlpatterns = [
+    path('login/', signin, {'cotizaciones': True}, name='login'),
     path('clientes/', views.ClienteListView.as_view(), name='cliente_list'),
     path('clientes/nuevo/', views.ClienteCreateView.as_view(), name='cliente_create'),
     path('clientes/<int:pk>/editar/', views.ClienteUpdateView.as_view(), name='cliente_update'),

@@ -1,6 +1,6 @@
 {% extends 'almacen/auth.html' %}
 {% block content %}
-<form action="{% url 'almacen:signin' %}" method="post" class="theme-form">
+<form action="{% if request.resolver_match.view_name == 'cotizaciones:login' %}{% url 'cotizaciones:login' %}{% else %}{% url 'almacen:signin' %}{% endif %}" method="post" class="theme-form">
   {% csrf_token %}
   <h4>Iniciar sesión</h4>
   <p>Ingresa tu usuario y contraseña</p>

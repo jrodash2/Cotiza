@@ -197,7 +197,7 @@ def user_delete(request, user_id):
 
 
 def home(request):
-    if request.path_info == '/' and not request.user.is_authenticated:
+    if request.path_info == '/':
         return redirect('iglesia:inicio')
     return render(request, 'almacen/login.html')
 
@@ -325,7 +325,7 @@ def signout(request):
     return redirect('almacen:signin')
 
 
-def signin(request):  
+def signin(request, cotizaciones=False):
     institucion = Institucion.objects.first()
     if request.method == 'GET':
         # Deberías instanciar el AuthenticationForm correctamente
@@ -346,6 +346,9 @@ def signin(request):
             if es_iglesia(user):
                 return redirect("iglesia:inicio")
             
+            if cotizaciones:
+                return redirect('cotizaciones:cotizacion_list')
+
             # Ahora verificamos los grupos
             for g in user.groups.all():
                 print(g.name)

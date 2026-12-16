@@ -98,6 +98,7 @@ class ProductoServicioUpdateView(LoginRequiredMixin, UpdateView):
 
 
 class CotizacionListView(LoginRequiredMixin, ListView):
+    login_url = 'cotizaciones:login'
     model = Cotizacion
     template_name = 'cotizaciones_app/cotizacion_list.html'
     context_object_name = 'cotizaciones'

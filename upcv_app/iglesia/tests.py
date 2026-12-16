@@ -33,6 +33,24 @@ class IglesiaTests(TestCase):
                 self.assertRedirects(self.client.get(ruta), '/iglesia/', fetch_redirect_response=False)
                 self.assertEqual(self.client.post(ruta).status_code, 403)
 
+    def test_entrada_cotizaciones(self):
+        self.assertRedirects(self.client.get('/cotizaciones/'), '/cotizaciones/login/?next=/cotizaciones/')
+        self.assertContains(self.client.get('/cotizaciones/login/'), 'action="/cotizaciones/login/"')
+        self.comercial.set_password('clave-prueba')
+        self.comercial.save()
+        respuesta = self.client.post('/cotizaciones/login/', {'username': 'comercial', 'password': 'clave-prueba'})
+        self.assertRedirects(respuesta, '/cotizaciones/')
+        self.assertRedirects(self.client.get('/'), '/iglesia/')
+
+    def test_himnos_del_ejemplo(self):
+        himnos = [(a['nombre'], a['detalle']) for s in programa(True)
+                  for a in s['actos'] if a['nombre'].startswith('Himno')]
+        self.assertEqual(himnos, [
+            ('Himno # 90', 'Venid fieles todos'), ('Himno # 97', 'Oíd un son en alta esfera'),
+            ('Himno # 52 (anexo)', 'Al mundo paz nació Jesús'), ('Himno # 35', 'Dios te bendiga'),
+        ])
+        self.assertEqual(programa()[0]['actos'][1]['nombre'], 'Himno #')
+
     def test_portal_publico_para_cuentas_comerciales(self):
         self.assertContains(self.client.get('/iglesia/'), 'Editar ejemplo')
         self.client.force_login(self.comercial)
