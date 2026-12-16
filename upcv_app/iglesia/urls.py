@@ -8,6 +8,7 @@ urlpatterns = [
     path('', views.inicio, name='inicio'),
     path('crear/', views.crear_iglesia, name='crear'),
     path('comunidad/<int:iglesia_id>/', views.inicio, name='comunidad'),
+    path('comunidad/<int:iglesia_id>/direccion/', views.direccion, name='direccion'),
     path('comunidad/<int:iglesia_id>/nueva/', views.editar, name='nueva_en'),
     path('acceso/', RedirectView.as_view(pattern_name='iglesia:inicio')),
     path('salir/', views.salir, name='salir'),

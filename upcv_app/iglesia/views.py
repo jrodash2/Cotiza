@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from django.contrib.auth import logout
 from django.core.exceptions import PermissionDenied
@@ -32,17 +32,45 @@ def puede_editar(request, orden):
             or puede_editar_comunidad(request, orden.comunidad))
 
 
-def obtener_iglesia(nombre):
-    return Iglesia.objects.filter(nombre__iexact=nombre).first() or Iglesia.objects.create(nombre=nombre)
+def obtener_iglesia(request, nombre, direccion=''):
+    iglesia = Iglesia.objects.filter(nombre__iexact=nombre).first()
+    if not iglesia:
+        iglesia = Iglesia.objects.create(nombre=nombre, direccion=direccion)
+        request.session['iglesias_propias'] = [*request.session.get('iglesias_propias', []), iglesia.pk]
+    return iglesia
+
+
+def puede_editar_direccion(request, iglesia):
+    return (iglesia.pk in request.session.get('iglesias_propias', [])
+            or puede_editar_comunidad(request, iglesia)
+            or (not iglesia.direccion and iglesia.ordenes.filter(
+                pk__in=request.session.get('ordenes_propias', [])).exists()))
+
+
+@require_POST
+@transaction.atomic
+def direccion(request, iglesia_id):
+    iglesia = get_object_or_404(Iglesia.objects.select_for_update(), pk=iglesia_id)
+    if not puede_editar_direccion(request, iglesia):
+        raise PermissionDenied
+    valor = request.POST.get('direccion', '').strip()
+    if not valor or len(valor) > 300:
+        return render(request, 'iglesia/error.html', status=400)
+    iglesia.direccion = valor
+    iglesia.save(update_fields=['direccion'])
+    if iglesia.pk not in request.session.get('iglesias_propias', []):
+        request.session['iglesias_propias'] = [*request.session.get('iglesias_propias', []), iglesia.pk]
+    return redirect('iglesia:comunidad', iglesia_id=iglesia.pk)
 
 
 @require_POST
 @transaction.atomic
 def crear_iglesia(request):
     nombre = request.POST.get('nombre', '').strip()
-    if not 1 <= len(nombre) <= 250:
+    valor = request.POST.get('direccion', '').strip()
+    if len(valor) > 300 or not 1 <= len(nombre) <= 250:
         return render(request, 'iglesia/error.html', status=400)
-    return redirect('iglesia:comunidad', iglesia_id=obtener_iglesia(nombre).pk)
+    return redirect('iglesia:comunidad', iglesia_id=obtener_iglesia(request, nombre, valor).pk)
 
 
 def inicio(request, iglesia_id=None):
@@ -50,9 +78,29 @@ def inicio(request, iglesia_id=None):
     actual = get_object_or_404(iglesias, pk=iglesia_id) if iglesia_id else None
     q = request.GET.get('q', '').strip()
     ordenes = actual.ordenes.all() if actual else OrdenCulto.objects.none()
+    anios = ordenes.dates('fecha', 'year', order='DESC')
+    fecha = request.GET.get('fecha', '').strip()
+    anio = request.GET.get('anio', '').strip()
     if q:
-        ordenes = ordenes.filter(Q(titulo__icontains=q) | Q(celebrante__icontains=q)
-                                 | Q(operador__icontains=q))
+        criterio = Q(titulo__icontains=q) | Q(celebrante__icontains=q) | Q(operador__icontains=q)
+        for formato in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y', '%Y'):
+            try:
+                dia = datetime.strptime(q, formato).date()
+            except ValueError:
+                continue
+            criterio |= Q(fecha__year=dia.year) if formato == '%Y' else Q(fecha=dia)
+            break
+        ordenes = ordenes.filter(criterio)
+    if fecha:
+        try:
+            ordenes = ordenes.filter(fecha=date.fromisoformat(fecha))
+        except ValueError:
+            ordenes = ordenes.none()
+    if anio:
+        if len(anio) == 4 and anio.isdecimal() and int(anio):
+            ordenes = ordenes.filter(fecha__year=int(anio))
+        else:
+            ordenes = ordenes.none()
     pagina = Paginator(ordenes, 10).get_page(request.GET.get('pagina'))
     if actual:
         administra = puede_editar_comunidad(request, actual)
@@ -61,6 +109,8 @@ def inicio(request, iglesia_id=None):
             orden.editable = administra or orden.pk in propias
     hoy = timezone.localdate()
     return render(request, 'iglesia/inicio.html', {
+        'anios': anios, 'fecha': fecha, 'anio': anio,
+        'editar_direccion': actual and puede_editar_direccion(request, actual),
         'iglesias': iglesias, 'actual': actual, 'pagina': pagina, 'q': q,
         'numeros': pagina.paginator.get_elided_page_range(pagina.number, on_each_side=1, on_ends=1),
         'domingo': hoy + timedelta(days=6 - hoy.weekday()),
@@ -112,7 +162,7 @@ def editar(request, pk=None, copiar=False, iglesia_id=None):
         if form.is_valid():
             with transaction.atomic():
                 nueva = orden.pk is None
-                orden.comunidad = actual or obtener_iglesia(orden.iglesia or 'Mi iglesia')
+                orden.comunidad = actual or obtener_iglesia(request, orden.iglesia or 'Mi iglesia')
                 form.save()
                 if nueva:
                     request.session['ordenes_propias'] = [

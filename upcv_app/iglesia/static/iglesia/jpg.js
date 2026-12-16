@@ -49,7 +49,7 @@
     const paginas = [[]];
     let y = 60;
     function reservar(altura = 20) {
-      if (y + altura > 980) {
+      if (y + altura > 1008) {
         paginas.push([]);
         y = 60;
       }
@@ -136,13 +136,6 @@
     ctx.strokeRect(20, 20, 776, 1016);
     ctx.lineWidth = 0.6;
     ctx.strokeRect(24, 24, 768, 1008);
-    ctx.fillStyle = '#775320';
-    ctx.fillRect(60, 990, 696, 0.7);
-    ctx.font = '11px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    hoja.querySelector('.firma').innerText.trim().split('\n').forEach((s, i) =>
-      ctx.fillText(s, 408, 1006 + i * 15, 690));
-    if (pagina === 1) ctx.drawImage(sello, 60, 60, 48, 59);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#202124';
     for (const {texto, x, y, hasta, font} of renglones) {

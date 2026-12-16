@@ -1,5 +1,6 @@
 <form method="post" action="{% url 'iglesia:crear' %}" class="crear">
   {% csrf_token %}
   <input name="nombre" class="form-control" maxlength="250" placeholder="Nombre de tu iglesia" aria-label="Nombre de tu iglesia" pattern=".*\S.*" required>
+  <input name="direccion" class="form-control" maxlength="300" placeholder="Dirección pública (opcional)" aria-label="Dirección pública de la iglesia">
   <button class="btn btn-primary">＋ Crear iglesia</button>
 </form>

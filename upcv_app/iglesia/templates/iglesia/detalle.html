@@ -17,6 +17,7 @@
     <div>{{ orden.comite }}</div>
     <h1>{{ orden.titulo }}</h1>
     <div>{{ orden.iglesia }}</div>
+    {% if actual.direccion %}<div>{{ actual.direccion }}</div>{% endif %}
   </header>
   <div class="fecha">{{ orden.fecha|date:"l d \d\e F \d\e Y" }}</div>
   <div class="responsables">
@@ -42,7 +43,5 @@
     {% endfor %}
   </ol>
   {% if orden.notas %}<div class="notas-finales">{{ orden.notas }}</div>{% endif %}
-  <div class="firma">{% include 'iglesia/credito.html' %}</div>
 </article>
 {% endblock %}
-{% block pie %}{% endblock %}

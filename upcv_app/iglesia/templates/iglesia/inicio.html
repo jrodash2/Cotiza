@@ -36,7 +36,7 @@
       {% for iglesia in iglesias %}
       <a class="comunidad" href="{% url 'iglesia:comunidad' iglesia.pk %}">
         <b>{{ iglesia.nombre|first|upper }}</b>
-        <div><h3>{{ iglesia.nombre }}</h3>{{ iglesia.total }} orden{{ iglesia.total|pluralize:",es" }} de culto</div>
+        <div><h3>{{ iglesia.nombre }}</h3>{% if iglesia.direccion %}<div>{{ iglesia.direccion }}</div>{% endif %}{{ iglesia.total }} orden{{ iglesia.total|pluralize:",es" }} de culto</div>
         <span aria-hidden="true">→</span>
       </a>
       {% endfor %}
@@ -59,6 +59,17 @@
 <div class="cabecera">
   <div class="eyebrow">Iglesia</div>
   <h1>{{ actual.nombre }}</h1>
+  {% if actual.direccion %}<p class="text-break">{{ actual.direccion }}</p>{% endif %}
+  {% if editar_direccion %}
+    <details class="mb-3">
+      <summary>{% if actual.direccion %}Editar{% else %}Agregar{% endif %} dirección</summary>
+      <form method="post" class="crear mt-2" action="{% url 'iglesia:direccion' actual.pk %}">
+        {% csrf_token %}
+        <input class="form-control" name="direccion" value="{{ actual.direccion }}" maxlength="300" required placeholder="Dirección pública" aria-label="Dirección pública">
+        <button class="btn btn-primary">Guardar dirección</button>
+      </form>
+    </details>
+  {% endif %}
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-primary" href="{% url 'iglesia:nueva_en' actual.pk %}">＋ Crear orden</a>
     <a class="btn btn-outline-primary" href="{% url 'iglesia:nueva_en' actual.pk %}?modelo=ejemplo">Editar ejemplo</a>
@@ -68,9 +79,23 @@
 <section class="panel">
   <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap p-4">
     <h2 class="mb-0">Órdenes guardadas</h2>
-    <form class="d-flex gap-2" role="search">
-      <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Título, celebrante u operador" aria-label="Buscar órdenes">
+    <form class="filtros d-flex flex-wrap align-items-end gap-2 w-100" role="search">
+      <label>Buscar órdenes
+        <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Título, celebrante, operador, fecha o año">
+      </label>
+      <label>Fecha exacta
+        <input class="form-control" type="date" name="fecha" value="{{ fecha }}">
+      </label>
+      <label>Año
+        <select class="form-select" name="anio">
+          <option value="">Todos los años</option>
+          {% for dia in anios %}
+            <option value="{{ dia|date:'Y' }}"{% if dia|date:'Y' == anio %} selected{% endif %}>{{ dia|date:'Y' }}</option>
+          {% endfor %}
+        </select>
+      </label>
       <button class="btn btn-outline-primary">Buscar</button>
+      {% if q or fecha or anio %}<a class="btn btn-light" href="{{ request.path }}">Limpiar</a>{% endif %}
     </form>
   </div>
   <table class="ordenes">
@@ -89,7 +114,7 @@
         </div></td>
       </tr>
     {% empty %}
-      <tr><td colspan="4" class="text-center py-5">{% if q %}Sin coincidencias. <a href="?">Ver todas</a>{% else %}Crea tu primera orden para verla aquí.{% endif %}</td></tr>
+      <tr><td colspan="4" class="text-center py-5">{% if q or fecha or anio %}Sin coincidencias. <a href="?">Ver todas</a>{% else %}Crea tu primera orden para verla aquí.{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -97,13 +122,13 @@
   <footer class="p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
     {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}
     <nav class="paginas" aria-label="Páginas">
-      {% if pagina.has_previous %}<a href="?q={{ q|urlencode }}&amp;pagina={{ pagina.previous_page_number }}" aria-label="Anterior">←</a>{% endif %}
+      {% if pagina.has_previous %}<a href="?q={{ q|urlencode }}&amp;fecha={{ fecha|urlencode }}&amp;anio={{ anio|urlencode }}&amp;pagina={{ pagina.previous_page_number }}" aria-label="Anterior">←</a>{% endif %}
       {% for numero in numeros %}
         {% if numero == pagina.number %}<strong aria-current="page">{{ numero }}</strong>
         {% elif numero == pagina.paginator.ELLIPSIS %}{{ numero }}
-        {% else %}<a href="?q={{ q|urlencode }}&amp;pagina={{ numero }}">{{ numero }}</a>{% endif %}
+        {% else %}<a href="?q={{ q|urlencode }}&amp;fecha={{ fecha|urlencode }}&amp;anio={{ anio|urlencode }}&amp;pagina={{ numero }}">{{ numero }}</a>{% endif %}
       {% endfor %}
-      {% if pagina.has_next %}<a href="?q={{ q|urlencode }}&amp;pagina={{ pagina.next_page_number }}" aria-label="Siguiente">→</a>{% endif %}
+      {% if pagina.has_next %}<a href="?q={{ q|urlencode }}&amp;fecha={{ fecha|urlencode }}&amp;anio={{ anio|urlencode }}&amp;pagina={{ pagina.next_page_number }}" aria-label="Siguiente">→</a>{% endif %}
     </nav>
   </footer>
   {% endif %}

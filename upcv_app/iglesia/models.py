@@ -24,6 +24,7 @@ class OrdenCulto(models.Model):
 
 class Iglesia(models.Model):
     nombre = models.CharField(max_length=250)
+    direccion = models.CharField("Dirección", max_length=300, blank=True)
     miembros = models.ManyToManyField('auth.User', blank=True, related_name='iglesias')
     visitante = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
 

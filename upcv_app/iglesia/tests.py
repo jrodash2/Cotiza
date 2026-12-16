@@ -147,3 +147,29 @@ class PortalPublicoTests(TestCase):
         self.assertContains(self.client.get('/iglesia/'), 'Uno')
         url = reverse('iglesia:comunidad', args=[Iglesia.objects.get(nombre='Uno').pk])
         self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_direccion_publica_y_credito_fuera_de_la_hoja(self):
+        self.client.post('/iglesia/crear/', {'nombre': self.datos['iglesia'], 'direccion': 'Zona 1'})
+        iglesia = Iglesia.objects.get()
+        url = reverse('iglesia:direccion', args=[iglesia.pk])
+        self.assertContains(Client().get('/iglesia/'), 'Zona 1')
+        self.assertEqual(Client().post(url, {'direccion': 'Otra'}).status_code, 403)
+        self.client.post(url, {'direccion': 'Zona 2'})
+        respuesta = self.client.post('/iglesia/nueva/', self.datos, follow=True)
+        hoja = respuesta.content.decode().split('<article')[1].split('</article>')[0]
+        self.assertIn('Zona 2', hoja)
+        self.assertNotIn('Aplicación creada', hoja)
+        self.assertContains(respuesta, 'Aplicación creada')
+
+    def test_buscar_fecha_anio_y_texto(self):
+        iglesia = Iglesia.objects.create(nombre='Centro')
+        url = reverse('iglesia:comunidad', args=[iglesia.pk])
+        for fecha in ('2025-12-06', '2026-12-06', '2026-12-13'):
+            OrdenCulto.objects.create(comunidad=iglesia, fecha=fecha, secciones=programa())
+        for filtros, total in [
+            ({'q': '06/12/2026'}, 1), ({'q': '2026'}, 2),
+            ({'fecha': '2026-12-13'}, 1), ({'anio': '2025'}, 1),
+            ({'anio': '2026', 'q': 'culto'}, 2), ({'fecha': 'invalida'}, 0),
+        ]:
+            with self.subTest(filtros=filtros):
+                self.assertEqual(len(self.client.get(url, filtros).context['pagina']), total)

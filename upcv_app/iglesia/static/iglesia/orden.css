@@ -58,7 +58,7 @@
 .hoja { outline: 4px double #ba8b3a; outline-offset: -20px; }
 .hoja header { position: relative; padding: 0 60px; min-height: 59px; }
 .hoja .sello { position: absolute; top: 0; left: 0; width: 48px; height: 59px; }
-.credito, .hoja .firma {
+.credito {
   margin: 2rem auto 0;
   border-top: 1px solid #ba8b3a;
   padding: 1rem;
@@ -67,7 +67,6 @@
   font: 14px/1.4 Arial, sans-serif;
   break-inside: avoid;
 }
-.hoja .firma { font-size: 11px; margin-top: 18px; padding: 6px 0 0; }
 @media screen and (max-width: 900px) {
   .hoja { outline-offset: -7px; }
   .hoja header { padding: 0; }
