@@ -101,3 +101,24 @@
   };
   document.getElementById('guardar').disabled = false;
 })();
+
+(() => {
+  const lista = document.getElementById('mis-iglesias');
+  if (!lista) return;
+  const nombre = document.getElementById('id_iglesia');
+  const direccion = document.getElementById('id_direccion');
+  const normalizar = valor => valor.trim().toLowerCase();
+  const iglesias = new Map();
+  for (const opcion of lista.options) {
+    const clave = normalizar(opcion.value);
+    if (!iglesias.has(clave)) iglesias.set(clave, opcion.dataset.direccion);
+  }
+  let sugerida = '';
+  function completar() {
+    if (direccion.value && direccion.value !== sugerida) return;
+    sugerida = iglesias.get(normalizar(nombre.value)) || '';
+    direccion.value = sugerida;
+  }
+  nombre.addEventListener('input', completar);
+  completar();
+})();

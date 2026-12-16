@@ -13,6 +13,7 @@ urlpatterns = [
     path('acceso/', RedirectView.as_view(pattern_name='iglesia:inicio')),
     path('salir/', views.salir, name='salir'),
     path('nueva/', views.editar, name='nueva'),
+    path('<int:pk>/orden.docx', views.word, name='word'),
     path('<int:pk>/', views.detalle, name='detalle'),
     path('<int:pk>/editar/', views.editar, name='editar'),
     path('<int:pk>/duplicar/', views.editar, {'copiar': True}, name='duplicar'),

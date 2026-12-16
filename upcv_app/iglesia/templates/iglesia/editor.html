@@ -1,7 +1,7 @@
 {% extends 'iglesia/base.html' %}
 {% load static %}
 {% block contenido %}
-{% if actual %}<a class="volver" href="{% url 'iglesia:comunidad' actual.pk %}">← {{ actual.nombre }}</a>
+{% if actual %}<a class="volver" href="{% url 'iglesia:comunidad' actual.pk %}">← {{ actual.nombre }}{% if actual.direccion %} · {{ actual.direccion }}{% endif %}</a>
 {% else %}<a class="volver" href="{% url 'iglesia:inicio' %}">← Inicio</a>{% endif %}
 <p class="aviso">Al guardar, la orden será pública, incluidos los nombres y las notas. Desde este navegador podrás editarla mientras conserves la sesión.</p>
 <h2 class="mb-3">{% if copiar %}Duplicar orden{% elif form.instance.pk %}Editar orden{% else %}Nueva orden de culto{% endif %}</h2>
@@ -9,7 +9,7 @@
   {% csrf_token %}
   {% if not actual %}
     <datalist id="mis-iglesias">
-      {% for nombre in nombres %}<option value="{{ nombre }}"></option>{% endfor %}
+      {% for nombre, direccion in nombres %}<option value="{{ nombre }}" label="{{ nombre }}{% if direccion %} · {{ direccion }}{% endif %}" data-direccion="{{ direccion }}"></option>{% endfor %}
     </datalist>
   {% endif %}
   {% if form.errors %}<div class="alert alert-danger">Revisa los datos antes de guardar. {{ form.errors }}</div>{% endif %}
@@ -20,7 +20,9 @@
           <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
           {% if field.name == 'iglesia' %}
-            <small>{% if actual %}Nombre impreso. La orden se guardará en {{ actual.nombre }}.{% else %}Se guardará en la iglesia con este nombre. Si no existe, se creará al guardar.{% endif %}</small>
+            <small>{% if actual %}Nombre impreso. La orden se guardará en {{ actual.nombre }}{% if actual.direccion %} · {{ actual.direccion }}{% endif %}.{% else %}Se guardará en la iglesia con este nombre. Si no existe, se creará al guardar.{% endif %}</small>
+          {% elif field.name == 'direccion' %}
+            <small>Se imprime debajo del nombre. Si la dejas vacía se usará la dirección registrada de la iglesia.</small>
           {% endif %}
         </div>
       {% endfor %}

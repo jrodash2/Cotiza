@@ -6,7 +6,7 @@ from .models import OrdenCulto
 class OrdenForm(forms.ModelForm):
     class Meta:
         model = OrdenCulto
-        fields = ['titulo', 'fecha', 'iglesia', 'comite', 'cargo', 'celebrante', 'operador', 'notas', 'secciones']
+        fields = ['titulo', 'fecha', 'iglesia', 'direccion', 'comite', 'cargo', 'celebrante', 'operador', 'notas', 'secciones']
         widgets = {
             'fecha': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
             'operador': forms.Textarea(attrs={'rows': 1}),

@@ -173,3 +173,25 @@ class PortalPublicoTests(TestCase):
         ]:
             with self.subTest(filtros=filtros):
                 self.assertEqual(len(self.client.get(url, filtros).context['pagina']), total)
+
+    def test_word_editable_con_direccion_y_sin_creditos(self):
+        from docx import Document
+        from io import BytesIO
+
+        self.client.post('/iglesia/nueva/', {**self.datos, 'direccion': 'San Agustín, Zona 3'})
+        orden = OrdenCulto.objects.get()
+        self.assertEqual(orden.comunidad.direccion, 'San Agustín, Zona 3')
+        for direccion in ['San Agustín, Zona 3', 'Calle 5']:
+            if direccion != orden.comunidad.direccion:
+                self.client.post(reverse('iglesia:editar', args=[orden.pk]),
+                                 {**self.datos, 'direccion': direccion})
+            respuesta = Client().get(reverse('iglesia:word', args=[orden.pk]))
+            self.assertIn('.docx', respuesta['Content-Disposition'])
+            archivo = Document(BytesIO(b''.join(respuesta.streaming_content)))
+            self.assertIn(direccion.upper(), archivo.tables[0].cell(0, 1).text)
+            self.assertEqual(len(archivo.inline_shapes), 1)
+            texto = '\n'.join(p.text for p in archivo.paragraphs)
+            self.assertIn('2026', texto)
+            self.assertNotIn('Aplicación creada', texto)
+            self.assertContains(self.client.get(reverse('iglesia:detalle', args=[orden.pk])), direccion)
+        self.assertEqual(Iglesia.objects.get().direccion, 'San Agustín, Zona 3')

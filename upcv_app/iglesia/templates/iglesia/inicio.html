@@ -5,7 +5,7 @@
   <div class="hero-copy">
     <div class="eyebrow"><span class="rule"></span> Liturgia presbiteriana</div>
     <h1>Prepara tu <br><em>orden de culto</em></h1>
-    <p>Organiza las lecturas, los cantos y las participaciones de tu iglesia. Imprime el programa o compártelo en JPG.</p>
+    <p>Organiza las lecturas, los cantos y las participaciones de tu iglesia. Imprime el programa o compártelo en JPG o Word.</p>
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-primary" href="{% url 'iglesia:nueva' %}">＋ Crear orden</a>
       <a class="btn btn-outline-primary" href="{% url 'iglesia:nueva' %}?modelo=ejemplo">Editar ejemplo</a>
@@ -19,15 +19,15 @@
     {% if iglesias %}<button class="btn btn-primary" onclick="document.getElementById('crear').showModal()">＋ Crear iglesia</button>{% endif %}
   </div>
   {% if iglesias %}
-    <input type="search" class="form-control mb-3" id="filtrar" placeholder="Buscar iglesia por nombre" aria-label="Buscar iglesia">
-    <p hidden id="sin-resultados">No se encontraron iglesias con ese nombre.</p>
+    <input type="search" class="form-control mb-3" id="filtrar" placeholder="Buscar por nombre o dirección" aria-label="Buscar iglesia">
+    <p hidden id="sin-resultados">No se encontraron iglesias con esos datos.</p>
     <script>
       const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
       document.getElementById('filtrar').oninput = event => {
         const consulta = normalizar(event.target.value);
         const tarjetas = document.querySelectorAll('.comunidad');
         for (const tarjeta of tarjetas) {
-          tarjeta.hidden = !normalizar(tarjeta.querySelector('h3').textContent).includes(consulta);
+          tarjeta.hidden = !normalizar(tarjeta.querySelector('h3').parentElement.textContent).includes(consulta);
         }
         document.getElementById('sin-resultados').hidden = !!document.querySelector('.comunidad:not([hidden])');
       };
@@ -104,12 +104,13 @@
     {% for orden in pagina %}
       <tr>
         <td>{{ orden.fecha|date:"d M Y" }}</td>
-        <td><a href="{% url 'iglesia:detalle' orden.pk %}">{{ orden.titulo }}</a></td>
+        <td><a href="{% url 'iglesia:detalle' orden.pk %}">{{ orden.titulo }}</a>{% if orden.direccion or actual.direccion %}<small class="d-block text-break">{{ orden.direccion|default:actual.direccion }}</small>{% endif %}</td>
         <td>{{ orden.celebrante|default:"—" }}</td>
         <td><div class="acciones">
           <a href="{% url 'iglesia:detalle' orden.pk %}">Ver</a>
           {% if orden.editable %}<a href="{% url 'iglesia:editar' orden.pk %}">Editar</a>{% endif %}
           <a href="{% url 'iglesia:duplicar' orden.pk %}">Duplicar</a>
+          <a href="{% url 'iglesia:word' orden.pk %}" aria-label="Descargar Word de {{ orden.titulo }}">↓ Word</a>
           <a href="{% url 'iglesia:detalle' orden.pk %}?jpg=1" aria-label="Descargar JPG de {{ orden.titulo }}">↓ JPG</a>
         </div></td>
       </tr>

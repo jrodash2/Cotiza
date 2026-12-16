@@ -6,6 +6,7 @@
   <a class="btn btn-light" href="{% url 'iglesia:comunidad' actual.pk %}">← Órdenes guardadas</a>
   {% if editable %}<a class="btn btn-outline-primary" href="{% url 'iglesia:editar' orden.pk %}">Editar</a>{% endif %}
   <a class="btn btn-outline-primary" href="{% url 'iglesia:duplicar' orden.pk %}">Duplicar</a>
+  <a class="btn btn-outline-primary" href="{% url 'iglesia:word' orden.pk %}">↓ Descargar Word</a>
   <button class="btn btn-primary" id="jpg" data-fecha="{{ orden.fecha|date:'Y-m-d' }}" data-id="{{ orden.pk }}">↓ Descargar JPG</button>
   <button class="btn btn-outline-primary" onclick="window.print()">Imprimir o guardar PDF</button>
 </div>
@@ -17,7 +18,7 @@
     <div>{{ orden.comite }}</div>
     <h1>{{ orden.titulo }}</h1>
     <div>{{ orden.iglesia }}</div>
-    {% if actual.direccion %}<div>{{ actual.direccion }}</div>{% endif %}
+    {% if orden.direccion_impresa %}<div>{{ orden.direccion_impresa }}</div>{% endif %}
   </header>
   <div class="fecha">{{ orden.fecha|date:"l d \d\e F \d\e Y" }}</div>
   <div class="responsables">

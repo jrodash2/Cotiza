@@ -153,6 +153,8 @@ def editar(request, pk=None, copiar=False, iglesia_id=None):
             orden.iglesia = actual.nombre
 
     form = OrdenForm(request.POST if request.method == 'POST' else None, instance=orden)
+    if actual and not form.is_bound:
+        form.initial['direccion'] = orden.direccion or actual.direccion
     if not actual:
         form.fields['iglesia'].widget.attrs.update({
             'list': 'mis-iglesias', 'placeholder': 'Escribe o elige una iglesia',
@@ -162,7 +164,10 @@ def editar(request, pk=None, copiar=False, iglesia_id=None):
         if form.is_valid():
             with transaction.atomic():
                 nueva = orden.pk is None
-                orden.comunidad = actual or obtener_iglesia(request, orden.iglesia or 'Mi iglesia')
+                orden.comunidad = actual or obtener_iglesia(
+                    request, orden.iglesia or 'Mi iglesia', orden.direccion)
+                if orden.direccion == orden.comunidad.direccion:
+                    orden.direccion = ''
                 form.save()
                 if nueva:
                     request.session['ordenes_propias'] = [
@@ -172,7 +177,7 @@ def editar(request, pk=None, copiar=False, iglesia_id=None):
         bloques = form.cleaned_data.get('secciones', bloques)
     return render(request, 'iglesia/editor.html', {
         'form': form, 'bloques': bloques, 'copiar': copiar, 'actual': actual,
-        'nombres': Iglesia.objects.values_list('nombre', flat=True) if not actual else [],
+        'nombres': Iglesia.objects.values_list('nombre', 'direccion') if not actual else [],
     })
 
 
@@ -181,3 +186,9 @@ def detalle(request, pk):
     return render(request, 'iglesia/detalle.html', {
         'orden': orden, 'actual': orden.comunidad, 'editable': puede_editar(request, orden),
     })
+
+
+def word(request, pk):
+    from .documento import descargar_word
+    orden = get_object_or_404(OrdenCulto.objects.select_related('comunidad'), pk=pk)
+    return descargar_word(orden)

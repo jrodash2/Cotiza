@@ -8,6 +8,12 @@ class OrdenCulto(models.Model):
     titulo = models.CharField('Título', max_length=200, default='Orden de culto')
     iglesia = models.CharField('Iglesia', max_length=250, blank=True,
                                default='Iglesia Evangélica Presbiteriana Monte de Santidad')
+    direccion = models.CharField('Dirección de la iglesia', max_length=300, blank=True)
+
+    @property
+    def direccion_impresa(self):
+        return self.direccion or self.comunidad.direccion
+
     fecha = models.DateField('Fecha', default=timezone.localdate)
     cargo = models.CharField('Función', max_length=100, blank=True, default='Celebrante')
     celebrante = models.CharField('Nombre', max_length=200, blank=True)
