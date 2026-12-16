@@ -131,13 +131,20 @@ def editar(request, pk=None, copiar=False, iglesia_id=None):
         ejemplo = request.GET.get('modelo') == 'ejemplo'
         orden = OrdenCulto(secciones=programa(ejemplo))
         if ejemplo:
-            orden.fecha = date(2026, 12, 6)
+            orden.fecha = date(2026, 12, 20)
+            if not actual:
+                monte = Iglesia.objects.filter(nombre__iexact=orden.iglesia).first()
+                if not monte:
+                    monte = Iglesia.objects.filter(nombre__iendswith='Monte de Santidad',
+                                                   direccion='San Agustin Ac. El Progreso').first()
+                if monte:
+                    orden.iglesia = monte.nombre
+                    orden.direccion = monte.direccion
             if request.user.is_authenticated:
                 orden.celebrante = 'Hna. Norma Marroquín'
                 orden.operador = 'Hno. Julio Rodas'
             else:
                 # Los nombres de la orden original son privados.
-                orden.iglesia = 'Iglesia Central'
                 orden.celebrante = 'María López'
                 orden.operador = 'Juan Pérez'
                 for bloque in orden.secciones:

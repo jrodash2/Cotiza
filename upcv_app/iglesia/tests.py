@@ -99,6 +99,9 @@ class PortalPublicoTests(TestCase):
         self.assertNotContains(portada, 'Editar ejemplo del')
         ejemplo = self.client.get('/iglesia/nueva/?modelo=ejemplo')
         self.assertContains(ejemplo, 'Salmo 95')
+        self.assertContains(ejemplo, '2026-12-20')
+        self.assertContains(ejemplo, 'Monte de Santidad')
+        self.assertContains(ejemplo, 'San Agustin Ac. El Progreso')
         self.assertNotContains(ejemplo, 'Marroquín')
         self.assertNotContains(ejemplo, 'Hno. Julio Rodas')
 
@@ -108,7 +111,7 @@ class PortalPublicoTests(TestCase):
         orden = OrdenCulto.objects.get()
         otro = Client()
         otro.post('/iglesia/crear/', {'nombre': self.datos['iglesia']})
-        self.assertEqual(Iglesia.objects.count(), 1)
+        self.assertEqual(Iglesia.objects.filter(nombre=self.datos['iglesia']).count(), 1)
         url = f'/iglesia/{orden.pk}/'
         detalle = otro.get(url)
         self.assertContains(detalle, 'ienpg.svg')
@@ -150,7 +153,7 @@ class PortalPublicoTests(TestCase):
 
     def test_direccion_publica_y_credito_fuera_de_la_hoja(self):
         self.client.post('/iglesia/crear/', {'nombre': self.datos['iglesia'], 'direccion': 'Zona 1'})
-        iglesia = Iglesia.objects.get()
+        iglesia = Iglesia.objects.get(nombre=self.datos['iglesia'])
         url = reverse('iglesia:direccion', args=[iglesia.pk])
         self.assertContains(Client().get('/iglesia/'), 'Zona 1')
         self.assertEqual(Client().post(url, {'direccion': 'Otra'}).status_code, 403)
@@ -194,4 +197,4 @@ class PortalPublicoTests(TestCase):
             self.assertIn('2026', texto)
             self.assertNotIn('Aplicación creada', texto)
             self.assertContains(self.client.get(reverse('iglesia:detalle', args=[orden.pk])), direccion)
-        self.assertEqual(Iglesia.objects.get().direccion, 'San Agustín, Zona 3')
+        self.assertEqual(Iglesia.objects.get(nombre=self.datos['iglesia']).direccion, 'San Agustín, Zona 3')
