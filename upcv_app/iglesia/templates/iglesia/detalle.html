@@ -13,7 +13,10 @@
     <div>{{ orden.iglesia }}</div>
   </header>
   <div class="fecha">{{ orden.fecha|date:"l d \d\e F \d\e Y" }}</div>
-  {% if orden.celebrante %}{{ orden.cargo }} <u>{{ orden.celebrante }}</u>{% endif %}
+  <div class="responsables">
+    {% if orden.celebrante %}<div>{{ orden.cargo }} <u>{{ orden.celebrante }}</u></div>{% endif %}
+    {% if orden.operador %}<div>Operador de cabina de sonido <u>{{ orden.operador }}</u></div>{% endif %}
+  </div>
   <ol class="programa">
     {% for seccion in orden.secciones %}
       <li>
@@ -32,6 +35,6 @@
       </li>
     {% endfor %}
   </ol>
-  <div class="nota">{{ orden.notas }}</div>
+  {% if orden.notas %}<div class="notas-finales">{{ orden.notas }}</div>{% endif %}
 </article>
 {% endblock %}

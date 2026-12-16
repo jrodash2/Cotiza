@@ -13,7 +13,21 @@
 .hoja header { text-align: center; }
 .hoja header, .hoja .fecha, .programa h2 { text-transform: uppercase; }
 .hoja h1, .hoja h2 { font: bold 1em/1.4 Arial, sans-serif; margin: 0; color: inherit; }
-.hoja .fecha { margin: 1.3em 0 .7em; }
+.hoja .fecha { margin: 1.3em 0 0; break-after: avoid; }
+.hoja .responsables {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5em;
+  justify-content: space-between;
+  break-inside: avoid;
+}
+.hoja .responsables u { white-space: pre-wrap; }
+.hoja .notas-finales {
+  margin-top: 1.5em;
+  font-weight: 700;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
 .hoja ol { padding: 0; margin: 0; }
 .programa { counter-reset: seccion; }
 .programa > li { counter-increment: seccion; list-style: none; }

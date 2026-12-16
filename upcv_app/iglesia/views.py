@@ -57,6 +57,7 @@ def editar(request, pk=None, copiar=False):
         if ejemplo:
             orden.fecha = date(2026, 12, 6)
             orden.celebrante = 'Hna. Norma Marroquín'
+            orden.operador = 'Hno. Julio Rodas'
         elif request.GET.get('modelo') == 'blanco':
             orden.comite = orden.iglesia = orden.cargo = ''
             orden.secciones = [seccion('', ('', ''))]

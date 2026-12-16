@@ -46,7 +46,7 @@ class IglesiaTests(TestCase):
         response = self.client.post('/iglesia/nueva/', datos)
         orden = OrdenCulto.objects.get()
         self.assertRedirects(response, reverse('iglesia:detalle', args=[orden.pk]))
-        self.assertEqual(sum(len(b['actos']) for b in orden.secciones), 23)
+        self.assertEqual(sum(len(b['actos']) for b in orden.secciones), 22)
         datos.update(titulo='Otra orden', secciones=json.dumps(programa()[:2]))
         self.client.post(reverse('iglesia:duplicar', args=[orden.pk]), datos)
         orden.refresh_from_db()
@@ -66,3 +66,22 @@ class IglesiaTests(TestCase):
             })
             self.assertIn('secciones', response.context['form'].errors)
         self.assertFalse(OrdenCulto.objects.exists())
+
+    def test_operador_en_encabezado_y_notas_finales(self):
+        self.client.force_login(self.miembro)
+        ejemplo = self.client.get('/iglesia/nueva/?modelo=ejemplo')
+        self.assertContains(ejemplo, 'Hno. Julio Rodas')
+        datos = {
+            'titulo': 'Culto', 'fecha': '2026-12-06', 'celebrante': 'Norma',
+            'operador': 'Julio', 'notas': 'Aviso final', 'secciones': json.dumps(programa(True)),
+        }
+        response = self.client.post('/iglesia/nueva/', datos, follow=True)
+        self.assertContains(response, 'Operador de cabina', count=1)
+        self.assertContains(response, '<u>Julio</u>')
+        self.assertContains(response, '<div class="notas-finales">Aviso final</div>')
+        orden = OrdenCulto.objects.get()
+        self.assertContains(self.client.get(reverse('iglesia:editar', args=[orden.pk])), 'Julio')
+        datos.update(operador='', notas='')
+        response = self.client.post(reverse('iglesia:editar', args=[orden.pk]), datos, follow=True)
+        self.assertNotContains(response, 'Operador de cabina')
+        self.assertNotContains(response, 'notas-finales')

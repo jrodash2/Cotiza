@@ -31,8 +31,7 @@ def programa(ejemplo=False):
         seccion('Envío a la misión',
                 ('Anuncios y privilegios', 'Hno. Constantino Sánchez'),
                 ('Himno #', '35 Dios te bendiga'),
-                ('Oración final', 'Hna. Gilda Reyes'),
-                ('Operador de cabina', 'Hno. Julio Rodas')),
+                ('Oración final', 'Hna. Gilda Reyes')),
     ]
     if ejemplo:
         bloques[2]['actos'][-1]['nota'] = 'Tema: Una voz en el desierto que consuela, prepara y sostiene.'

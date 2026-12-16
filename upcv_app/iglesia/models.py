@@ -10,6 +10,7 @@ class OrdenCulto(models.Model):
     fecha = models.DateField('Fecha', default=timezone.localdate)
     cargo = models.CharField('Función', max_length=100, blank=True, default='Celebrante')
     celebrante = models.CharField('Nombre', max_length=200, blank=True)
+    operador = models.TextField('Operador de cabina de sonido', blank=True)
     secciones = models.JSONField()
     notas = models.TextField('Notas finales', blank=True)
 
