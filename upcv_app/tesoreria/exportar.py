@@ -251,6 +251,48 @@ def ajustar(pdf, filas, ancho, alto):
     return mejor, n, distribucion
 
 
+def encabezado_general(pdf, datos, titulo):
+    entidad = datos['entidad']
+
+    def rotulo(x, y, texto, tam, ancho, color, fuente='Lato-Bold'):
+        pdf.setFillColor(color)
+        pdf.setFont(fuente, min(tam, ancho / max(1, pdf.stringWidth(texto, fuente, 1))))
+        pdf.drawString(x, y, texto)
+
+    pdf.setFillColor(TINTA)
+    pdf.rect(27, 916, 558, 3, fill=1, stroke=0)
+    pdf.setFillColor('#cc963d')
+    pdf.rect(27, 916, 48, 3, fill=1, stroke=0)
+    pdf.drawImage(str(LOGO), 27, 858, 45, 51, mask='auto', preserveAspectRatio=True)
+    y = 908
+    for texto, fuente_pdf, tam, color in [(entidad.nombre, 'Lato-Bold', 15, TINTA),
+                                           (entidad.direccion, 'Lato-Regular', 11, '#526777')]:
+        lineas = envolver(texto, 502, lambda t: pdf.stringWidth(t, fuente_pdf, tam))
+        while len(lineas) > 2:
+            tam -= 1
+            lineas = envolver(texto, 502, lambda t: pdf.stringWidth(t, fuente_pdf, tam))
+        for linea in lineas:
+            y -= tam + 2
+            rotulo(83, y, linea, tam, 502, color, fuente_pdf)
+        y -= 2
+    rotulo(27, 837, titulo, 22, 370, TINTA)
+    pdf.setFillColor(VERDE)
+    pdf.setFont('Lato-Bold', 12)
+    pdf.drawRightString(585, 838, date_format(datos['mes'], 'F Y').capitalize())
+
+    indicadores = [('Saldo anterior', 'anterior', '#eef3f7', TINTA),
+                   ('Ingresos', 'ingresos', '#e5f4ee', VERDE),
+                   ('Egresos', 'egresos', '#fff0e8', '#933e24'),
+                   ('Saldo final', 'saldo', TINTA, '#ffffff')]
+    for i, (etiqueta, clave, fondo, tinta) in enumerate(indicadores):
+        x = 27 + 141 * i
+        pdf.setFillColor(fondo)
+        pdf.roundRect(x, 773, 135, 48, 5, stroke=0, fill=1)
+        rotulo(x + 10, 805, etiqueta.upper(), 9, 115, tinta)
+        monto = sum(f[clave] for f in datos['fondos'])
+        rotulo(x + 10, 784, q(monto), 15, 115, tinta)
+
+
 def oficio(datos, informes, titulo, nombre, descargar):
     archivo = BytesIO()
     pdf = Canvas(archivo, pagesize=OFICIO)
@@ -262,45 +304,69 @@ def oficio(datos, informes, titulo, nombre, descargar):
         pdf.setFont(fuente_pdf, puntos * min(1, 550 / max(1, longitud)))
         pdf.drawCentredString(306, y, texto)
 
-    pdf.setFillColor(VERDE)
-    pdf.rect(0, 929, 612, 7, fill=1, stroke=0)
-    pdf.drawImage(str(LOGO), 27, 864, 45, 55, mask='auto', preserveAspectRatio=True)
-    for valor, y, puntos, tipo in [(entidad.nombre, 898, 15, 'Lato-Bold'),
-                                    (entidad.direccion, 879, 11, 'Lato-Regular')]:
-        lineas = envolver(valor, 500, lambda s: pdf.stringWidth(s, tipo, puntos))
-        while len(lineas) > 2:
-            puntos -= 1
+    general = datos.get('general')
+    if general:
+        encabezado_general(pdf, datos, titulo)
+    else:
+        pdf.setFillColor(VERDE)
+        pdf.rect(0, 929, 612, 7, fill=1, stroke=0)
+        pdf.drawImage(str(LOGO), 27, 864, 45, 55, mask='auto', preserveAspectRatio=True)
+        for valor, y, puntos, tipo in [(entidad.nombre, 898, 15, 'Lato-Bold'),
+                                        (entidad.direccion, 879, 11, 'Lato-Regular')]:
             lineas = envolver(valor, 500, lambda s: pdf.stringWidth(s, tipo, puntos))
-        pdf.setFont(tipo, puntos)
-        pdf.setFillColor(TINTA)
-        for i, linea in enumerate(lineas):
-            pdf.drawString(84, y + (len(lineas) - 1 - i) * puntos, linea)
-    pdf.setStrokeColor('#c69b52')
-    pdf.line(27, 858, 585, 858)
-    pdf.setFillColor(VERDE)
-    centrar(titulo + '   /   ' + date_format(datos['mes'], 'F Y').capitalize(), 835, 16, 'Lato-Bold')
+            while len(lineas) > 2:
+                puntos -= 1
+                lineas = envolver(valor, 500, lambda s: pdf.stringWidth(s, tipo, puntos))
+            pdf.setFont(tipo, puntos)
+            pdf.setFillColor(TINTA)
+            for i, linea in enumerate(lineas):
+                pdf.drawString(84, y + (len(lineas) - 1 - i) * puntos, linea)
+        pdf.setStrokeColor('#c69b52')
+        pdf.line(27, 858, 585, 858)
+        pdf.setFillColor(VERDE)
+        centrar(titulo + '   /   ' + date_format(datos['mes'], 'F Y').capitalize(), 835, 16, 'Lato-Bold')
     filas = list(filas_informe(datos, informes))
-    alto_tabla = 695 if datos.get('firma_img') or datos.get('sello_img') else 743
+    techo = 761 if general else 817
+    alto_tabla = techo - (122 if datos.get('firma_img') or datos.get('sello_img') else 74)
     tam, n, columnas = ajustar(pdf, filas, 558, alto_tabla)
     ancho = (558 - 12 * (n - 1)) / n
     colores = {'fondo': TINTA, 'resumen': VERDE, 'cierre': '#c5e8df',
                'titulo': VERDE, 'seccion': '#dcece9', 'subtotal': '#eef4f6', 'item': '#ffffff'}
     for i, columna in enumerate(columnas):
         x = 27 + i * (ancho + 12)
-        y = 817
+        y = techo
         extra = (alto_tabla - sum(f[-1] for f in columna)) / len(columna)
         if i and i == len(columnas)-1:
             extra = min(extra, .55 * tam)
-        for estilo, fuente_pdf, lineas, monto, altura in columna:
+        for fila, (estilo, fuente_pdf, lineas, monto, altura) in enumerate(columna):
             h = altura + extra
-            if estilo in ('fondo', 'resumen') and y < 817:
+            if estilo in ('fondo', 'resumen') and y < techo:
                 y -= tam * .85
                 h -= tam * .85
-            pdf.setFillColor(colores[estilo])
-            pdf.setStrokeColor('#bdcdd0')
+            fondo = colores[estilo]
+            tinta = '#ffffff' if estilo in ('titulo', 'fondo', 'resumen') else TINTA
+            banda = estilo in ('fondo', 'resumen')
+            if general:
+                if estilo == 'item':
+                    fondo = '#f7fafb' if fila % 2 else '#ffffff'
+                elif estilo == 'subtotal':
+                    fondo, tinta = '#ffffff', '#516978'
+                elif estilo == 'seccion':
+                    fondo = '#eaf1f5'
+                elif estilo == 'cierre':
+                    fondo, tinta = '#d9f1e9', '#07594e'
+            pdf.setFillColor(fondo)
+            pdf.setStrokeColor('#dbe5ea' if general else '#bdcdd0')
             pdf.setLineWidth(min(.45, tam / 10))
-            pdf.rect(x, y - h, ancho, h, fill=1)
-            pdf.setFillColor('#ffffff' if estilo in ('titulo', 'fondo', 'resumen') else TINTA)
+            if banda:
+                pdf.roundRect(x, y - h, ancho, h, .3 * tam, fill=1, stroke=0)
+                pdf.setFillColor('#eac179')
+                pdf.rect(x, y - .78 * h, .2 * tam, .56 * h, fill=1, stroke=0)
+            else:
+                pdf.rect(x, y - h, ancho, h, fill=1, stroke=int(not general))
+                if general:
+                    pdf.line(x, y - h, x + ancho, y - h)
+            pdf.setFillColor(tinta)
             pdf.setFont(fuente_pdf, tam)
             base = y - h / 2 - .34 * tam
             for j, linea in enumerate(lineas):
@@ -319,7 +385,12 @@ def oficio(datos, informes, titulo, nombre, descargar):
             escala = min(114 / ancho, 65 / alto)
             pdf.drawImage(marca, x + (114 - ancho * escala) / 2, 48 - alto * escala * .15,
                           ancho * escala, alto * escala, mask='auto')
-    centrar(entidad.firma + '   ·   Firma y sello', 32, 10)
+    if general:
+        centrar(entidad.firma, 32, 10, 'Lato-Bold')
+        pdf.setFillColor(VERDE)
+        centrar('Firma y sello', 20, 8)
+    else:
+        centrar(entidad.firma + '   ·   Firma y sello', 32, 10)
     pdf.save()
     archivo.seek(0)
     return FileResponse(archivo, filename=nombre + '.pdf', as_attachment=descargar)
