@@ -49,7 +49,7 @@ def fuente(tamano, negrita):
     return ImageFont.truetype(str(FUENTES / ('Lato-Bold.ttf' if negrita else 'Lato-Regular.ttf')), tamano)
 
 
-def imagen(m, entidad):
+def imagen(m, entidad, marcas=None):
     hoja = Image.new('RGB', (1650, 1275), 'white')
     dibujo = ImageDraw.Draw(hoja)
 
@@ -110,6 +110,14 @@ def imagen(m, entidad):
     if m.anulado:
         dibujo.rounded_rectangle((75, 1030, 1575, 1123), radius=14, fill='#ffedef')
         texto('ANULADO · ' + m.motivo, 90, 1034, 1470, 84, 41, True, '#a53242', True)
+    elif marcas:
+        for campo, centro in [('firma_img', 432), ('sello_img', 1218)]:
+            if marcas.get(campo):
+                with Image.open(BytesIO(marcas[campo])) as marca:
+                    escala = min(555 / marca.width, 116 / marca.height)
+                    tamano = tuple(max(1, round(d * escala)) for d in marca.size)
+                    marca = marca.resize(tamano, Image.Resampling.LANCZOS)
+                    hoja.paste(marca, (centro - marca.width // 2, 1136 - marca.height), marca)
     for x in (144, 930):
         dibujo.line((x, 1140, x + 576, 1140), fill=TINTA, width=2)
     texto(entidad.firma, 120, 1147, 624, 54, 31, True, TINTA, True)
@@ -121,7 +129,7 @@ def imagen(m, entidad):
     return archivo
 
 
-def lotes_pdf(movimientos, entidad, cuatro, nombre):
+def lotes_pdf(movimientos, entidad, cuatro, nombre, marcas=None):
     archivo = SpooledTemporaryFile(max_size=8 * 1024 * 1024)
     pdf = Canvas(archivo, pagesize=CARTA if cuatro else CUARTO)
     pdf.setTitle(nombre)
@@ -132,7 +140,7 @@ def lotes_pdf(movimientos, entidad, cuatro, nombre):
             pdf.showPage()
         x = (pos % 2) * CUARTO[0]
         y = (1 - pos // 2) * CUARTO[1] if cuatro else 0
-        pdf.drawImage(ImageReader(imagen(m, entidad)), x, y, *CUARTO)
+        pdf.drawImage(ImageReader(imagen(m, entidad, marcas)), x, y, *CUARTO)
         if cuatro and not pos:
             pdf.setStrokeColorRGB(.72, .72, .72)
             pdf.setLineWidth(.4)
@@ -248,13 +256,14 @@ def oficio(datos, informes, titulo, nombre, descargar):
     pdf.setFillColor(VERDE)
     centrar(titulo + '   /   ' + date_format(datos['mes'], 'F Y').capitalize(), 835, 16, 'Lato-Bold')
     filas = list(filas_informe(datos, informes))
-    tam, n, columnas = ajustar(pdf, filas, 558, 743)
+    alto_tabla = 695 if datos.get('firma_img') or datos.get('sello_img') else 743
+    tam, n, columnas = ajustar(pdf, filas, 558, alto_tabla)
     ancho = (558 - 12 * (n - 1)) / n
     colores = {'titulo': VERDE, 'seccion': '#dcece9', 'subtotal': '#eef4f6', 'item': '#ffffff'}
     for i, columna in enumerate(columnas):
         x = 27 + i * (ancho + 12)
         y = 817
-        extra = (743 - sum(f[-1] for f in columna)) / len(columna)
+        extra = (alto_tabla - sum(f[-1] for f in columna)) / len(columna)
         if i and i == len(columnas)-1:
             extra = min(extra, .55 * tam)
         for estilo, fuente_pdf, lineas, monto, altura in columna:
@@ -272,6 +281,10 @@ def oficio(datos, informes, titulo, nombre, descargar):
             y -= h
     pdf.setStrokeColor(TINTA)
     pdf.setFillColor(TINTA)
+    for campo, x in [('firma_img', 188), ('sello_img', 310)]:
+        if datos.get(campo):
+            pdf.drawImage(ImageReader(BytesIO(datos[campo])), x, 50, 114, 65,
+                          preserveAspectRatio=True, mask='auto')
     pdf.line(195, 48, 417, 48)
     centrar(entidad.firma + '   ·   Firma y sello', 32, 10)
     pdf.save()

@@ -22,4 +22,4 @@
   <div><small>Concepto</small>{{ m.categoria }}{% if m.detalle %} · {{ m.detalle }}{% elif m.tipo == 'I' and m.concepto_recibo == 'diezmo' %} · {{ m.fecha|date:"F Y"|capfirst }}{% endif %}</div>
   <div><small>Cantidad × precio</small>{{ m.cantidad }} × {{ m.precio|q }}</div>
 </div>
-<div class="firmas"><div>{{ entidad.firma }}<span>Firma del tesorero(a)</span></div><div>Sello de tesorería</div></div>
+<div class="firmas"><div>{% if firma_img %}<img src="{{ firma_img|png }}" alt="Firma">{% endif %}{{ entidad.firma }}<span>Firma del tesorero(a)</span></div><div>{% if sello_img %}<img src="{{ sello_img|png }}" alt="Sello">{% endif %}Sello de tesorería</div></div>

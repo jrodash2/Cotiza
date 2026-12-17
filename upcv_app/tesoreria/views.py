@@ -132,17 +132,27 @@ def nuevo(request):
 
 @privado
 def configurar(request):
-    form = Datos(request.POST if request.method == 'POST' else None, instance=Encabezado.objects.get(pk=1))
+    form = Datos(request.POST if request.method == 'POST' else None, request.FILES or None, instance=Encabezado.objects.get(pk=1))
     if request.method == 'POST' and form.is_valid():
         form.save()
         return redirect('tesoreria:panel')
     return render(request, 'tesoreria/form.html', dict(form=form, config=True))
 
 
+def seleccion(request, entidad, anulado=False):
+    modo = request.GET.get('marcas', '') if not anulado else ''
+    firma = entidad.firma_png if modo in ('firma', 'ambas') else None
+    sello = entidad.sello_png if modo in ('sello', 'ambas') else None
+    modo = 'ambas' if firma and sello else 'firma' if firma else 'sello' if sello else ''
+    return dict(marcas=modo, firma_img=firma, sello_img=sello)
+
+
 @privado
 def recibo(request, pk):
     m = get_object_or_404(Movimiento, pk=pk)
-    return render(request, 'tesoreria/documento.html', dict(m=m, mes=m.fecha, entidad=Encabezado.objects.get(pk=1)))
+    entidad = Encabezado.objects.get(pk=1)
+    return render(request, 'tesoreria/documento.html', dict(
+        m=m, mes=m.fecha, entidad=entidad, **seleccion(request, entidad, m.anulado)))
 
 
 @privado
@@ -193,6 +203,7 @@ def informe(request):
                  clave=clave, informes=informes, titulo=titulo)
     if not general and not solo_resumen:
         datos['fondo'] = fondos[0]
+    datos.update(seleccion(request, datos['entidad']))
     if request.GET.get('pdf'):
         from .exportar import oficio
         return oficio(datos, informes, titulo, f"informe-{clave}-{datos['mes']:%Y-%m}",
@@ -205,7 +216,9 @@ def jpg(request, pk):
     from .exportar import imagen
     m = get_object_or_404(Movimiento.objects.select_related('fondo'), pk=pk)
     clase = 'recibo' if m.tipo == 'I' else 'comprobante'
-    return FileResponse(imagen(m, Encabezado.objects.get(pk=1)), as_attachment=True,
+    entidad = Encabezado.objects.get(pk=1)
+    marcas = seleccion(request, entidad, m.anulado)
+    return FileResponse(imagen(m, entidad, marcas), as_attachment=True,
                         filename=f'{clase}-{m.folio}.jpg')
 
 
@@ -223,7 +236,8 @@ def lote(request):
             movimientos = movimientos.exclude(tipo='I')
         if movimientos.exists():
             nombre = f"{datos['clase']}-{datos['desde']}-{datos['hasta']}"
-            return lotes_pdf(movimientos, Encabezado.objects.get(pk=1), datos['formato'] == '4', nombre)
+            entidad = Encabezado.objects.get(pk=1)
+            return lotes_pdf(movimientos, entidad, datos['formato'] == '4', nombre, seleccion(request, entidad))
         form.add_error(None, 'No hay documentos vigentes de este tipo para las fechas indicadas.')
     return render(request, 'tesoreria/lote_error.html', {'form': form}, status=400)
 

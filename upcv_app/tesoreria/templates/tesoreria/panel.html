@@ -10,7 +10,7 @@
       <input class="form-control" aria-label="Mes del informe" type="month" name="mes" value="{{ mes|date:'Y-m' }}" required>
       <button class="btn btn-outline-primary">Consultar</button>
     </form>
-    <a href="{% url 'tesoreria:configurar' %}">Configurar encabezado y firma</a>
+    <a href="{% url 'tesoreria:configurar' %}">Configurar encabezado, firma y sello</a>
   </div>
   <div class="d-flex flex-wrap gap-2 mb-4">
     {% if primera_vez %}<div class="alert alert-light-primary w-100"><b>¿Primera vez en Tesorería?</b> <a href="{% url 'tesoreria:apertura' %}?mes={{ mes|date:'Y-m' }}">Ingresa los saldos iniciales</a> antes de registrar los movimientos del mes.</div>{% endif %}
@@ -54,6 +54,11 @@
             <option value="1">1 por hoja · Cuarto de carta</option>
           </select>
         </label>
+        {% if entidad.firma_png or entidad.sello_png %}
+        <label class="col-md-6">Firma y sello en el PDF
+          <select class="form-select" name="marcas">{% include 'tesoreria/marcas.html' %}</select>
+        </label>
+        {% endif %}
         <div class="col-12 d-flex gap-2 flex-wrap mt-3">
           <button class="btn btn-primary" name="clase" value="recibos">Descargar recibos PDF</button>
           <button class="btn btn-outline-primary" name="clase" value="comprobantes">Descargar comprobantes PDF</button>
@@ -87,7 +92,14 @@
             <td><b>{{ m.persona }}</b><div>{{ m.categoria }} {% if m.detalle %}· {{ m.detalle }}{% endif %}</div></td>
             <td>{{ m.get_medio_display|default:"—" }}</td>
             <td class="text-nowrap">{% if m.tipo == 'D' %}{{ m.cantidad }} uds.{% else %}{{ m.total|q }}{% endif %}</td>
-            <td><a href="{% url 'tesoreria:recibo' m.pk %}">Ver #{{ m.folio }}</a> · <a href="{% url 'tesoreria:jpg' m.pk %}">JPG</a></td>
+            <td><a href="{% url 'tesoreria:recibo' m.pk %}">Ver #{{ m.folio }}</a> · {% if not m.anulado and entidad.firma_png or not m.anulado and entidad.sello_png %}
+              <details><summary>Descargar JPG</summary>
+                <form action="{% url 'tesoreria:jpg' m.pk %}" method="get">
+                  <select name="marcas" aria-label="Firma y sello para JPG">{% include 'tesoreria/marcas.html' %}</select>
+                  <button class="btn btn-sm btn-primary">Descargar</button>
+                </form>
+              </details>
+            {% else %}<a href="{% url 'tesoreria:jpg' m.pk %}">JPG</a>{% endif %}</td>
           </tr>
         {% empty %}<tr><td colspan="7" class="text-center py-4">Sin movimientos para esta consulta.</td></tr>{% endfor %}</tbody>
       </table>

@@ -1,3 +1,6 @@
+from io import BytesIO
+
+from PIL import Image
 from django import forms
 
 from .models import Conciliacion, Encabezado, Fondo, Movimiento
@@ -57,10 +60,65 @@ class Arqueo(Formulario):
         return valor
 
 
+class ImagenPNG(forms.FileField):
+    def __init__(self, label):
+        super().__init__(label=label, required=False, widget=forms.FileInput(attrs={'accept': 'image/png'}))
+
+    def clean(self, data, initial=None):
+        archivo = super().clean(data, initial)
+        if not archivo:
+            return None
+        if archivo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('El PNG debe pesar como máximo 5 MB.')
+        try:
+            with Image.open(archivo, formats=['PNG']) as imagen:
+                if imagen.width * imagen.height > 12000000 or getattr(imagen, 'is_animated', False):
+                    raise forms.ValidationError('Usa una imagen fija de hasta 12 megapíxeles.')
+                imagen.load()
+                png = imagen.convert('RGBA')
+                png.info.clear()
+                limites = png.getchannel('A').getbbox()
+                if not limites:
+                    raise forms.ValidationError('La imagen es completamente transparente.')
+                png = png.crop(limites)
+                png.thumbnail((1200, 700))
+                salida = BytesIO()
+                png.save(salida, 'PNG')
+                return salida.getvalue()
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
+            raise forms.ValidationError('Selecciona una imagen PNG válida.') from error
+
+
 class Datos(Formulario):
+    nueva_firma = ImagenPNG('Firma en PNG')
+    nuevo_sello = ImagenPNG('Sello en PNG')
+    quitar_firma = forms.BooleanField(required=False, label='Eliminar firma actual')
+    quitar_sello = forms.BooleanField(required=False, label='Eliminar sello actual')
+
     class Meta:
         model = Encabezado
         fields = ['nombre', 'direccion', 'firma']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for nombre in ('firma', 'sello'):
+            clave = 'quitar_' + nombre
+            if getattr(self.instance, nombre + '_png'):
+                self.fields[clave].widget.attrs['class'] = 'form-check-input'
+            else:
+                del self.fields[clave]
+
+    def clean(self):
+        datos = super().clean()
+        for campo, nombre in [('nueva_firma', 'firma'), ('nuevo_sello', 'sello')]:
+            if datos.get('quitar_' + nombre):
+                if datos.get(campo):
+                    self.add_error(campo, 'Elige reemplazar o eliminar la imagen.')
+                else:
+                    setattr(self.instance, nombre + '_png', None)
+            elif datos.get(campo):
+                setattr(self.instance, nombre + '_png', datos[campo])
+        return datos
 
 
 class SaldosIniciales(forms.Form):

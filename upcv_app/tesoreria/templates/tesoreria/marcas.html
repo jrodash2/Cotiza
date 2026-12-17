@@ -1,0 +1,4 @@
+<option value="">Sin firma ni sello</option>
+{% if entidad.firma_png and entidad.sello_png %}<option value="ambas" {% if marcas == 'ambas' %}selected{% endif %}>Con firma y sello</option>{% endif %}
+{% if entidad.firma_png %}<option value="firma" {% if marcas == 'firma' %}selected{% endif %}>Solo firma</option>{% endif %}
+{% if entidad.sello_png %}<option value="sello" {% if marcas == 'sello' %}selected{% endif %}>Solo sello</option>{% endif %}

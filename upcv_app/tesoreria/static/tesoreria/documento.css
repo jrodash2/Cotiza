@@ -4,7 +4,7 @@ main,.acciones,details{max-width:940px;margin:24px auto;padding:0 16px}
 .acciones{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .acciones a,button{font:inherit;font-weight:700;text-decoration:none;color:#08675e;background:white;border:1px solid #c9dedc;border-radius:9px;padding:10px 15px;cursor:pointer}
 .acciones a:first-child{margin-right:auto}
-button,.acciones a[href*="descargar"],.acciones a[href$=".jpg"]{background:#09695e;color:white;border-color:#09695e}
+button,.acciones a[href*="descargar"],.acciones a[href*=".jpg"]{background:#09695e;color:white;border-color:#09695e}
 .acciones a:hover,button:hover{box-shadow:0 3px 10px #14394620}
 article{background:white;padding:4% 5%;border-top:5px solid #0b655e;border-radius:14px;box-shadow:0 5px 24px #17394a0e;overflow-wrap:anywhere}
 .membrete,.titulo,.importe,.datos,.concepto,.firmas,.opciones{display:flex;align-items:center;gap:20px}
@@ -58,3 +58,12 @@ input{padding:10px;width:55%;font:inherit}
   .membrete{padding:12px 0}
   .recibo{padding:6mm;border:1px solid #cad9dd;border-top:4px solid #11645d;font-size:11pt}
 }
+.opciones-firma{max-width:940px;margin:0 auto;padding:0 16px;text-align:right}
+.opciones-firma select{font:inherit;background:white;border:1px solid #b9cece;border-radius:8px;padding:8px;color:#095c54}
+.opciones-firma a{color:#095c54}
+.firmas div{position:relative}
+.firmas img{position:absolute;bottom:100%;left:0;width:100%;height:58px;object-fit:contain}
+.marcas-informe{display:flex;justify-content:center;gap:6px;margin-top:20px;break-inside:avoid;break-after:avoid}
+.marcas-informe img{width:42%;max-width:160px;height:85px;object-fit:contain}
+.marcas-informe+footer{margin-top:2px}
+@media print{.opciones-firma{display:none}}

@@ -86,3 +86,19 @@ incluyen todos los registros del informe. Los documentos usan el nombre y la
 dirección de «Configurar encabezado y firma». Las fuentes Lato y su licencia
 se incluyen en `static/tesoreria/fonts/`. Al actualizar en cPanel, conserva esta
 carpeta dentro del módulo y ejecuta `python manage.py collectstatic --noinput`.
+
+## Firma y sello
+
+En Tesorería → Configurar encabezado, firma y sello, carga o elimina cada PNG
+por separado. Usa fondo transparente y hasta 5 MB y 12 megapíxeles por imagen.
+Se guardan en la base de datos sin una URL pública. Los usuarios autorizados
+de Tesorería pueden copiar las imágenes. Son reproducciones gráficas y no
+aportan verificación criptográfica.
+
+En la vista de cada documento o en la descarga por fechas, elige firma, sello,
+ambos o ninguno antes de descargar o imprimir. Por defecto se omiten y los
+documentos anulados siempre salen sin ellos. Al volver a generar un documento
+se usan las imágenes actuales.
+
+Al actualizar en cPanel, ejecuta `python manage.py migrate tesoreria` y
+`python manage.py collectstatic --noinput` y reinicia la aplicación.

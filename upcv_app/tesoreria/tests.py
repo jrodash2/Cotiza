@@ -195,3 +195,59 @@ class TesoreriaTests(TestCase):
         self.assertIn('Centro Norte', pagina.extract_text())
         self.assertIn('Zona 4', pagina.extract_text())
         self.assertTrue(pagina['/Resources']['/XObject'])
+
+    def png_prueba(self, color, formato='PNG'):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        salida = BytesIO()
+        Image.new('RGB', (120, 60), color).save(salida, formato)
+        return SimpleUploadedFile('prueba.png', salida.getvalue(), 'image/png')
+
+    def test_imagenes_privadas(self):
+        from .models import Encabezado
+        url = self.url + 'configurar/'
+        campos = dict(nombre='Centro', direccion='Zona 5', firma='Responsable')
+        invalido = self.client.post(url, dict(campos, nueva_firma=self.png_prueba('red', 'JPEG')))
+        self.assertContains(invalido, 'PNG válida')
+        self.assertFalse(Encabezado.objects.get().firma_png)
+        self.assertRedirects(self.client.post(url, dict(campos, nueva_firma=self.png_prueba('red'),
+                                                       nuevo_sello=self.png_prueba('blue'))), self.url)
+        self.client.post(url, campos)
+        self.assertContains(self.client.get(url), 'data:image/png', count=2)
+        self.assertContains(self.client.get(url), 'value="Responsable"')
+        recibo = self.registrar().url
+        for modo, cantidad in [('', 0), ('ambas', 2), ('sello', 1), ('firma', 1)]:
+            self.assertContains(self.client.get(recibo, {'marcas': modo}), 'data:image/png', count=cantidad)
+            pdf = self.pdf('informe/', mes='2026-11', fondo='general', pdf='descargar', marcas=modo)
+            self.assertEqual(len(pdf.pages), 1)
+            self.assertEqual(len(pdf.pages[0]['/Resources']['/XObject']), 1 + cantidad)
+        self.client.post(url, dict(campos, quitar_firma='on'))
+        self.assertFalse(Encabezado.objects.get().firma_png)
+        self.assertTrue(Encabezado.objects.get().sello_png)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.get(recibo, {'marcas': 'ambas'}).status_code, 302)
+
+    def test_marcas_en_jpg_y_lotes(self):
+        from io import BytesIO
+        from PIL import Image
+        self.client.post(self.url + 'configurar/', dict(nombre='Centro', firma='Responsable',
+                         nueva_firma=self.png_prueba('red'), nuevo_sello=self.png_prueba('blue')))
+        for tipo, clase in [('I', 'recibos'), ('E', 'comprobantes')]:
+            recibo = self.registrar(tipo).url
+            ruta = recibo + 'imagen.jpg'
+            def jpg(modo):
+                return b''.join(self.client.get(ruta, {'marcas': modo}).streaming_content)
+            original = jpg('')
+            con_marcas = jpg('ambas')
+            self.assertNotEqual(original, con_marcas)
+            imagen = Image.open(BytesIO(con_marcas))
+            self.assertGreater(imagen.getpixel((432, 1080))[0], 220)
+            self.assertLess(imagen.getpixel((432, 1080))[2], 30)
+            self.assertLess(imagen.getpixel((1218, 1080))[0], 30)
+            pdf = self.pdf('descargas/pdf/', desde='2026-11-01', hasta='2026-11-30',
+                           clase=clase, formato='4', marcas='ambas')
+            self.assertEqual(pdf.pages[0].images[0].data, con_marcas)
+            self.client.post(recibo.replace('recibo/', 'anular/'), {'motivo': 'Error'})
+            self.assertEqual(jpg(''), jpg('ambas'))

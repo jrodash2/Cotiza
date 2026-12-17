@@ -6,6 +6,8 @@ class Encabezado(models.Model):
     nombre = models.CharField('Nombre para informes y recibos', max_length=180)
     direccion = models.CharField('Dirección', max_length=240, blank=True)
     firma = models.CharField('Responsable de tesorería', max_length=160)
+    firma_png = models.BinaryField(null=True, blank=True)
+    sello_png = models.BinaryField(null=True, blank=True)
 
 
 class Fondo(models.Model):

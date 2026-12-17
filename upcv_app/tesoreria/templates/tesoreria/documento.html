@@ -13,13 +13,26 @@
   <a href="{% url 'tesoreria:panel' %}?mes={{ mes|date:'Y-m' }}">← Tesorería</a>
   {% if m %}
   <button onclick="window.print()">Imprimir o guardar PDF</button>
-  <a href="{% url 'tesoreria:jpg' m.pk %}">Descargar JPG</a>
+  <a href="{% url 'tesoreria:jpg' m.pk %}?marcas={{ marcas }}">Descargar JPG</a>
   {% else %}
-  <a target="_blank" rel="noopener" href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&pdf=ver">Imprimir en oficio</a>
-  <a href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&pdf=descargar">Descargar PDF · Oficio</a>
+  <a target="_blank" rel="noopener" href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&amp;marcas={{ marcas }}&amp;pdf=ver">Imprimir en oficio</a>
+  <a href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&amp;marcas={{ marcas }}&amp;pdf=descargar">Descargar PDF · Oficio</a>
   {% endif %}
   {% if m %}<a href="{% url 'tesoreria:nuevo' %}?mes={{ mes|date:'Y-m' }}">Nuevo movimiento</a>{% endif %}
 </nav>
+{% if not m.anulado %}
+<form class="opciones-firma" method="get">
+  {% if not m %}<input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}"><input type="hidden" name="fondo" value="{{ clave }}">{% endif %}
+  {% if entidad.firma_png or entidad.sello_png %}
+    <label>Impresión y descarga
+      <select name="marcas" onchange="this.form.submit()">{% include 'tesoreria/marcas.html' %}</select>
+    </label>
+    <noscript><button>Aplicar</button></noscript>
+  {% else %}
+    <a href="{% url 'tesoreria:configurar' %}">Configurar firma y sello en PNG</a>
+  {% endif %}
+</form>
+{% endif %}
 <main>
 <article {% if m %}class="recibo"{% endif %}>
 <header class="membrete">
@@ -67,6 +80,10 @@
     {% else %}<tr><th>Total</th><th>{{ total|q }}</th><th>Pendiente</th></tr>{% endif %}
   </table>
   {% endif %}
+{% if firma_img or sello_img %}<div class="marcas-informe">
+  {% if firma_img %}<img src="{{ firma_img|png }}" alt="Firma">{% endif %}
+  {% if sello_img %}<img src="{{ sello_img|png }}" alt="Sello">{% endif %}
+</div>{% endif %}
 <footer>{{ entidad.firma }}<br>Firma y sello</footer>
 {% endif %}
 </article>

@@ -1,3 +1,5 @@
+from base64 import b64encode
+
 from django import template
 
 register = template.Library()
@@ -50,3 +52,8 @@ def letras(valor):
     else:
         texto += ' exacto' if entero == 1 else ' exactos'
     return texto.capitalize()
+
+
+@register.filter
+def png(datos):
+    return 'data:image/png;base64,' + b64encode(datos).decode('ascii')
