@@ -1,0 +1,50 @@
+from django.db import models
+from django.utils import timezone
+
+
+class Encabezado(models.Model):
+    nombre = models.CharField('Nombre para informes y recibos', max_length=180)
+    direccion = models.CharField('Dirección', max_length=240, blank=True)
+    firma = models.CharField('Responsable de tesorería', max_length=160)
+
+
+class Movimiento(models.Model):
+    FONDOS = [('T', 'Tesorería'), ('P', 'Purificadora'), ('F', 'Fondo pastoral')]
+    TIPOS = [('I', 'Ingreso'), ('E', 'Egreso'), ('D', 'Garrafones donados'), ('A', 'Saldo inicial')]
+    envio = models.UUIDField(unique=True)
+    apertura = models.CharField(max_length=1, unique=True, null=True)
+    fecha = models.DateField(default=timezone.localdate)
+    fondo = models.CharField(max_length=1, choices=FONDOS, default='T')
+    tipo = models.CharField(max_length=1, choices=TIPOS)
+    categoria = models.CharField('Categoría', max_length=100)
+    persona = models.CharField('Hermano, familia o beneficiario', max_length=180, blank=True)
+    detalle = models.CharField('Concepto o referencia', max_length=250, blank=True)
+    medio = models.CharField('Forma de pago', max_length=1, blank=True, choices=[
+        ('C', 'Efectivo'), ('B', 'Depósito'), ('T', 'Transferencia'), ('Q', 'Cheque')])
+    cantidad = models.PositiveIntegerField(default=1)
+    precio = models.DecimalField('Precio unitario (Q)', max_digits=14, decimal_places=2)
+    autor = models.ForeignKey('auth.User', on_delete=models.PROTECT)
+    creado = models.DateTimeField(auto_now_add=True)
+    anulado = models.DateTimeField(null=True)
+    motivo = models.CharField(max_length=250, blank=True)
+    anulado_por = models.ForeignKey('auth.User', null=True, related_name='+', on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ['fecha', 'pk']
+        indexes = [models.Index(fields=['fondo', 'fecha'])]
+
+    @property
+    def total(self):
+        return self.cantidad * self.precio
+
+    @property
+    def folio(self):
+        return f'{self.pk:06d}'
+
+
+class Conciliacion(models.Model):
+    mes = models.DateField(unique=True)
+    efectivo = models.DecimalField('Efectivo disponible (Q)', max_digits=18, decimal_places=2)
+    banco = models.DecimalField('Estado de cuenta (Q)', max_digits=18, decimal_places=2)
+    autor = models.ForeignKey('auth.User', on_delete=models.PROTECT)
+    actualizado = models.DateTimeField(auto_now=True)

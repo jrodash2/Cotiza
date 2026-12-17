@@ -344,6 +344,8 @@ def signin(request, cotizaciones=False):
             if es_iglesia(user):
                 return redirect("iglesia:inicio")
             
+            if user.groups.filter(name='Tesorería').exists():
+                return redirect('tesoreria:panel')
             if cotizaciones:
                 return redirect('cotizaciones:cotizacion_list')
 

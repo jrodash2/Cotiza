@@ -83,6 +83,16 @@
               <span>Cotizaciones</span>
             </a>
           </li>
+          {% if acceso_tesoreria %}
+          <li class="sidebar-list{% if request.resolver_match.namespace == 'tesoreria' %} active{% endif %}">
+            <i class="fa fa-thumb-tack"></i>
+            <a class="sidebar-link sidebar-title link-nav{% if request.resolver_match.namespace == 'tesoreria' %} active{% endif %}" href="{% url 'tesoreria:panel' %}">
+              <svg class="stroke-icon"><use href="{% static 'assets/svg/icon-sprite.svg' %}#stroke-file"></use></svg>
+              <svg class="fill-icon"><use href="{% static 'assets/svg/icon-sprite.svg' %}#fill-file"></use></svg>
+              <span>Tesorería</span>
+            </a>
+          </li>
+          {% endif %}
           <li class="sidebar-list{% if current_url == 'venta_list' %} active{% endif %}">
             <i class="fa fa-thumb-tack"></i>
             <a class="sidebar-link sidebar-title link-nav{% if current_url == 'venta_list' %} active{% endif %}" href="{% url 'cotizaciones:venta_list' %}">

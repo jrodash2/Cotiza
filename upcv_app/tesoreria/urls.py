@@ -1,0 +1,13 @@
+from django.urls import path
+
+from . import views
+
+app_name = 'tesoreria'
+urlpatterns = [
+    path('', views.panel, name='panel'),
+    path('nuevo/', views.nuevo, name='nuevo'),
+    path('informe/', views.informe, name='informe'),
+    path('recibo/<int:pk>/', views.recibo, name='recibo'),
+    path('anular/<int:pk>/', views.anular, name='anular'),
+    path('configurar/', views.configurar, name='configurar'),
+]

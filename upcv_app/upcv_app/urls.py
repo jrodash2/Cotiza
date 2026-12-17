@@ -8,6 +8,7 @@ urlpatterns = [
     path('', include('iglesia.urls')),
     path('admin/', admin.site.urls),
     path('almacen/', include('almacen_app.urls')),  # Incluye las URLs de tu aplicación
+    path('tesoreria/', include('tesoreria.urls')),
     path('cotizaciones/', include('cotizaciones_app.urls')),
     path('servicio-tecnico/', include('servicio_tecnico.urls')),
     path('', include('almacen_app.urls')),

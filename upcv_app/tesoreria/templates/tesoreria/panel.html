@@ -1,0 +1,82 @@
+{% extends 'almacen/base.html' %}
+{% load moneda %}
+{% block title %}Tesorería · Cotiza{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+    <div><h3>Tesorería</h3><span>{{ mes|date:"F Y"|capfirst }} · Saldos en quetzales</span></div>
+    <form class="d-flex gap-2" method="get">
+      <input class="form-control" aria-label="Mes del informe" type="month" name="mes" value="{{ mes|date:'Y-m' }}" required>
+      <button class="btn btn-outline-primary">Consultar</button>
+    </form>
+    <a href="{% url 'tesoreria:configurar' %}">Configurar encabezado y firma</a>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-primary" href="{% url 'tesoreria:nuevo' %}?tipo=I&mes={{ mes|date:'Y-m' }}">＋ Ingreso</a>
+    <a class="btn btn-outline-danger" href="{% url 'tesoreria:nuevo' %}?tipo=E&mes={{ mes|date:'Y-m' }}">− Egreso</a>
+    <a class="btn btn-outline-primary" href="{% url 'tesoreria:nuevo' %}?tipo=A&mes={{ mes|date:'Y-m' }}">Saldo inicial</a>
+    <a class="btn btn-light" href="#conciliar">Conciliar efectivo y banco</a>
+  </div>
+  <div class="row">
+    {% for f in fondos %}
+    <div class="col-md-4">
+      <div class="card"><div class="card-body">
+        <h5>{{ f.nombre }}</h5>
+        <h4 class="my-3">{{ f.saldo|q }}</h4>
+        <div class="d-flex justify-content-between">Saldo anterior <span>{{ f.anterior|q }}</span></div>
+        <div class="d-flex justify-content-between my-2">Ingresos <strong class="text-success">{{ f.ingresos|q }}</strong></div>
+        <div class="d-flex justify-content-between">Egresos <strong class="text-danger">{{ f.egresos|q }}</strong></div>
+        <a class="btn btn-outline-primary mt-3 w-100" href="{% url 'tesoreria:informe' %}?mes={{ mes|date:'Y-m' }}&fondo={{ f.clave }}">Ver informe mensual</a>
+      </div></div>
+    </div>
+    {% endfor %}
+  </div>
+  <section class="card">
+    <div class="card-header">
+      <h5>Movimientos y recibos</h5>
+      <form method="get" class="row g-2 mt-2">
+        <input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}">
+        <div class="col-md-5"><input class="form-control" type="search" aria-label="Buscar movimiento" name="q" placeholder="Hermano, categoría o concepto" value="{{ q }}"></div>
+        <div class="col-md-3"><select class="form-select" name="fondo" aria-label="Fondo">
+          <option value="">Todos los fondos</option>
+          {% for f in fondos %}<option value="{{ f.clave }}" {% if filtro == f.clave %}selected{% endif %}>{{ f.nombre }}</option>{% endfor %}
+        </select></div>
+        <div class="col-md-4"><button class="btn btn-primary">Buscar</button> <a class="btn btn-light" href="?mes={{ mes|date:'Y-m' }}">Limpiar</a></div>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead><tr><th>Fecha</th><th>Fondo</th><th>Tipo</th><th>Persona y concepto</th><th>Medio</th><th>Importe</th><th>Comprobante</th></tr></thead>
+        <tbody>{% for m in pagina %}
+          <tr{% if m.anulado %} class="text-muted"{% endif %}>
+            <td>{{ m.fecha|date:"d/m/Y" }}</td><td>{{ m.get_fondo_display }}</td>
+            <td>{{ m.get_tipo_display }}{% if m.anulado %}<strong class="text-danger d-block">Anulado</strong>{% endif %}</td>
+            <td><b>{{ m.persona }}</b><div>{{ m.categoria }} {% if m.detalle %}· {{ m.detalle }}{% endif %}</div></td>
+            <td>{{ m.get_medio_display|default:"—" }}</td>
+            <td class="text-nowrap">{% if m.tipo == 'D' %}{{ m.cantidad }} uds.{% else %}{{ m.total|q }}{% endif %}</td>
+            <td><a href="{% url 'tesoreria:recibo' m.pk %}">Ver #{{ m.folio }}</a></td>
+          </tr>
+        {% empty %}<tr><td colspan="7" class="text-center py-4">Sin movimientos para esta consulta.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="card-body d-flex gap-3">
+      {% if pagina.has_previous %}<a href="?mes={{ mes|date:'Y-m' }}&fondo={{ filtro|urlencode }}&q={{ q|urlencode }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+      <span>{{ pagina.paginator.count }} registros · Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+      {% if pagina.has_next %}<a href="?mes={{ mes|date:'Y-m' }}&fondo={{ filtro|urlencode }}&q={{ q|urlencode }}&pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+    </div>
+  </section>
+  <section class="card" id="conciliar"><div class="card-body">
+    <h5>Conciliación de {{ mes|date:"F Y" }}</h5>
+    <p class="mt-3">Saldo de los tres fondos <b>{{ total|q }}</b>
+      {% if arqueo %} · Efectivo y banco <b>{{ disponible|q }}</b>
+        {% if diferencia %}<strong class="text-danger"> · Diferencia {{ diferencia|q }}</strong>
+        {% else %}<strong class="text-success"> · Sumas iguales</strong>{% endif %}
+      {% else %} · Pendiente de conciliar{% endif %}
+    </p>
+    <form method="post" class="row g-3 align-items-end">{% csrf_token %}
+      {% for field in form %}<div class="col-md-4">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+      <div class="col-md-4"><button class="btn btn-primary">Guardar conciliación</button></div>
+    </form>
+  </div></section>
+</div>
+{% endblock %}

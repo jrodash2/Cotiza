@@ -1,0 +1,94 @@
+{% load moneda %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if m %}Comprobante {{ m.folio }}{% else %}Informe {{ fondo.nombre }} {{ mes|date:"Y-m" }}{% endif %}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f7;color:#1e3043;font:15px/1.45 Arial,sans-serif}
+main,nav,details{max-width:850px;margin:20px auto;padding:0 16px}
+article{background:white;padding:5%;border-top:5px solid #07695f;box-shadow:0 4px 16px #132f4512}
+header,footer{text-align:center}h1{font-size:1.2em;text-transform:uppercase;margin:8px 0}
+h2{font-size:1.1em;margin:22px 0 5px}table{border-collapse:collapse;width:100%;margin:12px 0}
+td,th{border:1px solid #a1b0bb;padding:5px;text-align:left;overflow-wrap:anywhere}
+th{background:#edf4f5}td:last-child,th:last-child,.num{text-align:right;white-space:nowrap}
+tr,footer{break-inside:avoid}h2,.grupo{break-after:avoid}
+nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}a,button{font:inherit;text-decoration:none;color:#07695f;background:white;border:1px solid #07695f;border-radius:8px;padding:9px 12px;cursor:pointer}
+button{color:white;background:#07695f}input{font:inherit;padding:8px;width:60%}
+footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
+.alerta,details button{color:#971d27;background:#fff1ed;border-color:#971d27}
+@media screen and (max-width:650px){article{padding:12px;font-size:12px}td,th{padding:3px}main{padding:4px}}
+@page{size:letter;margin:12mm}
+@media print{body{background:white;color:black;font:9pt/1.15 Arial}nav,details{display:none}main,article{margin:0;padding:0;border:0;box-shadow:none;max-width:none}td,th{border-color:#333;padding:2px 4px}table{margin:5px 0}h2{margin:8px 0 2px}footer{margin-top:32px}.recibo{font-size:12pt;border:2px solid;padding:7mm}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="{% url 'tesoreria:panel' %}?mes={{ mes|date:'Y-m' }}">← Tesorería</a>
+  <button onclick="window.print()">Imprimir o guardar PDF</button>
+  {% if m %}<a href="{% url 'tesoreria:nuevo' %}?mes={{ mes|date:'Y-m' }}">Nuevo movimiento</a>{% endif %}
+</nav>
+<main>
+<article {% if m %}class="recibo"{% endif %}>
+<header>
+  <strong>{{ entidad.nombre|upper }}</strong><br>{{ entidad.direccion }}
+  <h1>{% if m %}{% if m.tipo == 'I' %}Recibo de ingreso{% else %}Comprobante · {{ m.get_tipo_display }}{% endif %} N.º {{ m.folio }}
+  {% else %}Informe de {{ fondo.nombre }} · {{ mes|date:"F Y" }}{% endif %}</h1>
+</header>
+{% if m %}
+  {% if m.anulado %}<h2 class="alerta">ANULADO · {{ m.anulado|date:"d/m/Y" }} · {{ m.motivo }}</h2>{% endif %}
+  <p>{{ m.fecha|date:"d/m/Y" }} · {{ m.get_fondo_display }}</p>
+  <p>{% if m.tipo == 'I' %}Recibimos de{% elif m.tipo == 'E' %}Entregado a{% else %}Referencia{% endif %} <strong>{{ m.persona|default:"Sin identificar" }}</strong></p>
+  <p>{{ m.categoria }}{% if m.detalle %} · {{ m.detalle|linebreaksbr }}{% endif %}</p>
+  <table><tr><th>Cantidad</th><th>Precio unitario</th><th>Total</th></tr>
+    <tr><td>{{ m.cantidad }}</td><td>{{ m.precio|q }}</td><td><strong>{{ m.total|q }}</strong></td></tr></table>
+  {% if m.medio %}<p>Forma de pago · {{ m.get_medio_display }}</p>{% endif %}
+  <small>Comprobante interno de tesorería</small>
+{% else %}
+  <table><tr><th>Saldo anterior</th><th>{{ fondo.anterior|q }}</th></tr></table>
+  {% for seccion in secciones %}
+  <h2>{{ seccion.nombre }}</h2>
+  <table>
+    <thead><tr><th>Fecha</th><th>Descripción</th>{% if fondo.clave == 'P' and seccion.tipo != 'D' %}<th>Cant.</th><th>Precio u.</th>{% endif %}<th>{% if seccion.tipo == 'D' %}Unidades{% else %}Total{% endif %}</th></tr></thead>
+    {% for grupo in seccion.categorias %}
+    <tbody>
+      <tr class="grupo"><th colspan="{% if fondo.clave == 'P' and seccion.tipo != 'D' %}4{% else %}2{% endif %}">{{ grupo.nombre }}</th>
+        <th>{% if seccion.tipo == 'D' %}{{ grupo.subtotal }}{% else %}{{ grupo.subtotal|q }}{% endif %}</th></tr>
+      {% for fila in grupo.filas %}
+      <tr><td>{{ fila.fecha|date:"d/m" }}</td>
+        <td>{{ forloop.counter }}. {{ fila.persona|default:"" }} {{ fila.detalle }}{% if not fila.persona and not fila.detalle %}{{ fila.categoria }}{% endif %} {% if fila.medio %}({{ fila.get_medio_display }}){% endif %}</td>
+        {% if fondo.clave == 'P' and seccion.tipo != 'D' %}<td>{{ fila.cantidad }}</td><td class="num">{{ fila.precio|q }}</td>{% endif %}
+        <td>{% if seccion.tipo == 'D' %}{{ fila.cantidad }}{% else %}{{ fila.total|q }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+    <tbody><tr><th colspan="{% if fondo.clave == 'P' and seccion.tipo != 'D' %}4{% else %}2{% endif %}">Total de {{ seccion.nombre|lower }}</th>
+      <th>{% if seccion.tipo == 'D' %}{{ seccion.total }}{% else %}{{ seccion.total|q }}{% endif %}</th></tr></tbody>
+  </table>
+  {% endfor %}
+  <table><tr><th>Saldo para {{ siguiente|date:"F Y" }}</th><th>{{ fondo.saldo|q }}</th></tr></table>
+  {% if fondo.clave == 'P' %}
+  <h2>Resumen general y estado de cuenta</h2>
+  <table><tr><th>Concepto</th><th>Fondos</th><th>Disponible</th></tr>
+    {% for f in fondos %}<tr><td>{{ f.nombre }}</td><td class="num">{{ f.saldo|q }}</td><td></td></tr>{% endfor %}
+    {% if arqueo %}
+    <tr><td>Efectivo disponible</td><td></td><td>{{ arqueo.efectivo|q }}</td></tr>
+    <tr><td>Estado de cuenta</td><td></td><td>{{ arqueo.banco|q }}</td></tr>
+    <tr><th>{% if diferencia %}Diferencia {{ diferencia|q }}{% else %}Sumas iguales{% endif %}</th><th class="num">{{ total|q }}</th><th>{{ disponible|q }}</th></tr>
+    {% else %}<tr><th>Total</th><th>{{ total|q }}</th><th>Pendiente</th></tr>{% endif %}
+  </table>
+  {% endif %}
+{% endif %}
+<footer>{{ entidad.firma }}<br>Firma y sello</footer>
+</article>
+</main>
+{% if m and not m.anulado %}
+<details {% if error %}open{% endif %}><summary>Anular comprobante</summary>
+  <p>Quedará registrado como anulado y se descontará de los cálculos. Para corregirlo registra otro movimiento.</p>
+  <form method="post" action="{% url 'tesoreria:anular' m.pk %}">{% csrf_token %}
+    {{ error }}<input name="motivo" required maxlength="250" placeholder="Motivo de la anulación">
+    <button>Confirmar anulación</button>
+  </form>
+</details>
+{% endif %}
+</body></html>

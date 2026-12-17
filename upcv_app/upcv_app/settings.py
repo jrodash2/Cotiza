@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'cotizaciones_app.apps.CotizacionesAppConfig',
     'servicio_tecnico.apps.ServicioTecnicoConfig',
     'iglesia',
+    'tesoreria',
 ]
 
 

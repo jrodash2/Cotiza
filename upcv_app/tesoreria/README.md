@@ -1,0 +1,51 @@
+# Tesorería de Cotiza
+
+El menú privado de Cotiza abre `/tesoreria/`. El libro es único para esta instalación.
+El encabezado se configura en el panel y se aplica también a reimpresiones. Guarda
+una copia PDF de los comprobantes emitidos si necesitas conservar el aspecto original.
+
+## Instalación en cPanel
+
+1. Respalda la base y los archivos. Sube la carpeta completa `tesoreria/` junto a
+   `manage.py`. Actualiza `almacen_app/context_processors.py`, `almacen_app/views.py`
+   y `almacen_app/templates/almacen/includes/sidebar.html`.
+2. En la configuración de producción añade `'tesoreria',` a `INSTALLED_APPS`.
+   En `upcv_app/urls.py` incluye `path('tesoreria/', include('tesoreria.urls')),`.
+   Conserva los datos de conexión del servidor. En MariaDB comprueba que
+   `auth_user` use InnoDB para las relaciones de auditoría.
+3. Activa el entorno virtual y ejecuta desde la carpeta de `manage.py` los comandos siguientes.
+
+```sh
+python manage.py check
+python manage.py migrate tesoreria
+python manage.py collectstatic --noinput
+```
+
+Reinicia la aplicación de Python. No hay dependencias nuevas.
+
+## Acceso
+
+Los superusuarios y las cuentas de los grupos Administrador y Tesorería
+pueden consultar, registrar y anular movimientos de los tres fondos.
+La migración crea el grupo Tesorería. Asígnalo en la administración de usuarios
+a una cuenta de Cotiza. El grupo Iglesia sigue restringido al portal público.
+El grupo Tesorería por sí solo no restringe el acceso a otras secciones de Cotiza
+que ya admiten a cualquier usuario autenticado.
+
+## Primer mes
+
+- Configura el nombre, la dirección y el responsable. Registra un saldo inicial
+  por fondo con fecha del primer día del mes de arranque. Si comienza en cero,
+  omite ese registro. Los saldos se trasladan automáticamente cada mes.
+- Registra un ingreso por persona para emitir un recibo individual. Puedes usar
+  una categoría sugerida o escribir otra. Para distinguir homónimos, añade un
+  identificador al nombre. Para un importe global usa cantidad 1.
+- En Purificadora registra cantidad y precio unitario. Los garrafones donados
+  se cuentan sin afectar el dinero. Para trasladar dinero entre fondos registra
+  un egreso y un ingreso del mismo importe con una referencia común.
+- Guarda el efectivo contado y el saldo del estado bancario. La diferencia
+  es la suma de fondos menos efectivo y banco. El informe de Purificadora
+  incluye el resumen general. La conciliación no bloquea el mes.
+- Para corregir un error abre el comprobante, anúlalo indicando el motivo y
+  crea el movimiento correcto. La anulación conserva el folio y actualiza
+  los cálculos del mes original y de los siguientes.
