@@ -1,10 +1,16 @@
 (() => {
   const campo = id => document.getElementById('id_' + id);
   const sugerencias = {
-    I: ['Diezmos', 'Ofrendas de cultos', 'Ofrendas extraordinarias', 'Ingresos extraordinarios', 'Ofrendas de proyectos', 'Venta de garrafones'],
+    I: ['Diezmos', 'Ofrenda especial', 'Ofrendas de cultos', 'Ofrendas extraordinarias', 'Ingresos extraordinarios', 'Ofrendas de proyectos', 'Venta de garrafones'],
     E: ['Viáticos', 'Servicios', 'Ayuda social', 'Mantenimiento', 'Misiones', 'Compra de garrafones'],
     D: ['Garrafones donados'], A: ['Saldo inicial']
   };
+  function indicarConcepto() {
+    campo('detalle').placeholder = /^diezmos?$/i.test(campo('categoria').value.trim())
+      ? 'Mes o meses, por ejemplo enero y febrero' : 'Detalle para el comprobante';
+  }
+  campo('categoria').addEventListener('input', indicarConcepto);
+  indicarConcepto();
   function calcular() {
     const cantidad = campo('cantidad').valueAsNumber || 0;
     const precio = campo('precio').valueAsNumber || 0;

@@ -8,13 +8,28 @@ class Encabezado(models.Model):
     firma = models.CharField('Responsable de tesorería', max_length=160)
 
 
+class Fondo(models.Model):
+    codigo = models.CharField(primary_key=True, max_length=32)
+    nombre = models.CharField(max_length=100, unique=True)
+    orden = models.PositiveSmallIntegerField(default=4)
+
+    class Meta:
+        ordering = ['orden', 'nombre']
+
+    def __str__(self):
+        return self.nombre
+
+    @classmethod
+    def opciones(cls):
+        return cls.objects.values_list('codigo', 'nombre')
+
+
 class Movimiento(models.Model):
-    FONDOS = [('T', 'Tesorería'), ('P', 'Purificadora'), ('F', 'Fondo pastoral')]
     TIPOS = [('I', 'Ingreso'), ('E', 'Egreso'), ('D', 'Garrafones donados'), ('A', 'Saldo inicial')]
     envio = models.UUIDField(unique=True)
-    apertura = models.CharField(max_length=1, unique=True, null=True)
+    apertura = models.CharField(max_length=32, unique=True, null=True)
     fecha = models.DateField(default=timezone.localdate)
-    fondo = models.CharField(max_length=1, choices=FONDOS, default='T')
+    fondo = models.ForeignKey(Fondo, db_column='fondo', default='T', on_delete=models.PROTECT)
     tipo = models.CharField(max_length=1, choices=TIPOS)
     categoria = models.CharField('Categoría', max_length=100)
     persona = models.CharField('Hermano, familia o beneficiario', max_length=180, blank=True)
@@ -36,6 +51,16 @@ class Movimiento(models.Model):
     @property
     def total(self):
         return self.cantidad * self.precio
+
+    @property
+    def concepto_recibo(self):
+        categoria = self.categoria.strip().casefold()
+        if categoria in ('diezmo', 'diezmos'):
+            return 'diezmo'
+        if categoria in ('ofrenda especial', 'ofrendas especiales', 'ofrenda extraordinaria',
+                         'ofrendas extraordinarias'):
+            return 'especial'
+        return 'otros'
 
     @property
     def folio(self):

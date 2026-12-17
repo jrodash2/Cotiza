@@ -26,7 +26,7 @@ Reinicia la aplicación de Python. No hay dependencias nuevas.
 ## Acceso
 
 Los superusuarios y las cuentas de los grupos Administrador y Tesorería
-pueden consultar, registrar y anular movimientos de los tres fondos.
+pueden consultar, registrar y anular movimientos de todos los fondos.
 La migración crea el grupo Tesorería. Asígnalo en la administración de usuarios
 a una cuenta de Cotiza. El grupo Iglesia sigue restringido al portal público.
 El grupo Tesorería por sí solo no restringe el acceso a otras secciones de Cotiza
@@ -36,7 +36,7 @@ que ya admiten a cualquier usuario autenticado.
 
 - Configura el nombre, la dirección y el responsable. Registra un saldo inicial
   por fondo con fecha del primer día del mes de arranque. Si comienza en cero,
-  omite ese registro. Los saldos se trasladan automáticamente cada mes.
+  escribe 0. Deja en blanco los fondos pendientes. Los saldos se trasladan automáticamente cada mes.
 - Registra un ingreso por persona para emitir un recibo individual. Puedes usar
   una categoría sugerida o escribir otra. Para distinguir homónimos, añade un
   identificador al nombre. Para un importe global usa cantidad 1.
@@ -49,3 +49,15 @@ que ya admiten a cualquier usuario autenticado.
 - Para corregir un error abre el comprobante, anúlalo indicando el motivo y
   crea el movimiento correcto. La anulación conserva el folio y actualiza
   los cálculos del mes original y de los siguientes.
+
+## Fondos adicionales
+
+En **Nuevo fondo** escribe el nombre y continúa a **Saldos iniciales**.
+La migración 0003 conserva los códigos de los tres fondos originales.
+El nuevo fondo aparece en movimientos, conciliación e informes. Los garrafones
+donados siguen siendo exclusivos de Purificadora.
+
+Para emitir un recibo elige Ingreso. Para Diezmos escribe el mes o meses en
+Concepto o referencia. Si lo dejas vacío se imprime el mes de la fecha del ingreso.
+El folio corresponde al número del movimiento y se conserva al anular.
+El logotipo usa el recurso estático existente `iglesia/ienpg.svg`.

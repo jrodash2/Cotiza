@@ -78,3 +78,48 @@ class TesoreriaTests(TestCase):
         self.registrar(cantidad=0)
         self.registrar('D', 'T', 0)
         self.assertEqual(Movimiento.objects.count(), 1)
+
+    def test_apertura_parcial_y_saldo_cero(self):
+        ruta = self.url + 'saldos-iniciales/'
+        datos = {'mes': '2026-11', 'T': '1250.50', 'P': '0', 'F': ''}
+        self.assertRedirects(self.client.post(ruta, datos), self.url + self.fecha)
+        self.client.post(ruta, datos)
+        self.assertEqual(Movimiento.objects.count(), 2)
+        self.assertTrue(Movimiento.objects.filter(apertura='P', precio=0).exists())
+        fondos = list(self.client.get(self.url + self.fecha).context['fondos'])
+        self.assertEqual(fondos[0]['anterior'], 1250.50)
+        self.assertEqual(fondos[0]['ingresos'], 0)
+        self.assertEqual(self.client.get(self.url + '?mes=2026-10').context['total'], 0)
+        self.assertEqual(self.client.get(self.url + '?mes=2026-12').context['total'], 1250.50)
+
+    def test_apertura_atomica(self):
+        self.registrar()
+        ruta = self.url + 'saldos-iniciales/'
+        for monto in ['-1', '200']:
+            self.client.post(ruta, {'mes': '2026-12', 'T': monto, 'P': '50'})
+        self.assertFalse(Movimiento.objects.filter(tipo='A').exists())
+
+    def test_nuevo_fondo(self):
+        from .models import Fondo
+        ruta = self.url + 'fondos/nuevo/'
+        self.client.post(ruta, {'nombre': 'Construcción'})
+        self.client.post(ruta, {'nombre': ' construcción '})
+        self.assertEqual(Fondo.objects.count(), 4)
+        codigo = Fondo.objects.get(nombre='Construcción').pk
+        self.client.post(self.url + 'saldos-iniciales/', {'mes': '2026-11', codigo: '70'})
+        self.registrar('E', codigo, '10')
+        informe = self.client.get(self.url + 'informe/' + self.fecha + '&fondo=' + codigo)
+        self.assertContains(informe, 'Construcción')
+        self.assertEqual(informe.context['fondo']['saldo'], 60)
+        self.assertEqual(informe.context['total'], 60)
+
+    def test_recibo_en_letras(self):
+        url = self.registrar(precio='2000', detalle='Enero y febrero').url
+        recibo = self.client.get(url)
+        for texto in ['Dos mil quetzales exactos', 'Enero y febrero', 'ienpg.svg', 'Firma del tesorero']:
+            self.assertContains(recibo, texto)
+        self.assertContains(recibo, '✓', count=1)
+        url = self.registrar(precio='21.01', categoria='Ofrenda especial').url
+        self.assertContains(self.client.get(url), 'Veintiún quetzales con un centavo')
+        url = self.registrar(precio='1000000', categoria='Proyecto').url
+        self.assertContains(self.client.get(url), 'Un millón de quetzales exactos')

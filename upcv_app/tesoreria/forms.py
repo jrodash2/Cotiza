@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Conciliacion, Encabezado, Movimiento
+from .models import Conciliacion, Encabezado, Fondo, Movimiento
 
 
 class Formulario(forms.ModelForm):
@@ -30,9 +30,11 @@ class Registro(Formulario):
         if datos.get('cantidad') == 0:
             self.add_error('cantidad', 'Ingresa al menos una unidad.')
         if tipo == 'D':
-            if datos.get('fondo') != 'P' or datos.get('precio') != 0:
+            if getattr(datos.get('fondo'), 'pk', None) != 'P' or datos.get('precio') != 0:
                 raise forms.ValidationError('Registra los garrafones en Purificadora con precio cero.')
-        elif datos.get('precio', 0) <= 0:
+        elif tipo == 'A' and datos.get('precio', 0) < 0:
+            self.add_error('precio', 'Ingresa un saldo de cero o más.')
+        elif tipo != 'A' and datos.get('precio', 0) <= 0:
             self.add_error('precio', 'El importe debe ser positivo.')
         if tipo in ('I', 'E') and not datos.get('medio'):
             self.add_error('medio', 'Elige una forma de pago.')
@@ -59,3 +61,40 @@ class Datos(Formulario):
     class Meta:
         model = Encabezado
         fields = ['nombre', 'direccion', 'firma']
+
+
+class SaldosIniciales(forms.Form):
+    mes = forms.DateField(label='Mes de inicio', input_formats=['%Y-%m'],
+                          widget=forms.DateInput(format='%Y-%m', attrs={'type': 'month', 'class': 'form-control'}))
+
+    def __init__(self, *args, registrados, **kwargs):
+        super().__init__(*args, **kwargs)
+        for clave, nombre in Fondo.opciones():
+            if clave not in registrados:
+                self.fields[clave] = forms.DecimalField(
+                    label=nombre + ' (Q)', max_digits=14, decimal_places=2, min_value=0,
+                    required=False, widget=forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00'}))
+
+    def clean(self):
+        datos = super().clean()
+        if self.errors:
+            return datos
+        if not any(datos.get(clave) is not None for clave, _ in Fondo.opciones()):
+            raise forms.ValidationError('Ingresa al menos un saldo pendiente.')
+        anteriores = Movimiento.objects.filter(anulado=None, fecha__lt=datos['mes']).values_list('fondo', flat=True)
+        for clave in set(anteriores):
+            if datos.get(clave) is not None:
+                self.add_error(clave, 'Ya hay movimientos anteriores. Selecciona el mes de inicio del fondo.')
+        return datos
+
+
+class NuevoFondo(Formulario):
+    class Meta:
+        model = Fondo
+        fields = ['nombre']
+
+    def clean_nombre(self):
+        nombre = ' '.join(self.cleaned_data['nombre'].split())
+        if Fondo.objects.filter(nombre__iexact=nombre).exists():
+            raise forms.ValidationError('Ya existe un fondo con este nombre.')
+        return nombre

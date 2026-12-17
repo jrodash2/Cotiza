@@ -1,4 +1,4 @@
-{% load moneda %}
+{% load moneda static %}
 <!doctype html>
 <html lang="es">
 <head>
@@ -21,6 +21,7 @@ footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
 @page{size:letter;margin:12mm}
 @media print{body{background:white;color:black;font:9pt/1.15 Arial}nav,details{display:none}main,article{margin:0;padding:0;border:0;box-shadow:none;max-width:none}td,th{border-color:#333;padding:2px 4px}table{margin:5px 0}h2{margin:8px 0 2px}footer{margin-top:32px}.recibo{font-size:12pt;border:2px solid;padding:7mm}}
 </style>
+{% if m.tipo == 'I' %}<link rel="stylesheet" href="{% static 'tesoreria/recibo.css' %}">{% endif %}
 </head>
 <body>
 <nav>
@@ -30,15 +31,18 @@ footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
 </nav>
 <main>
 <article {% if m %}class="recibo"{% endif %}>
+{% if m.tipo == 'I' %}
+  {% include 'tesoreria/recibo.html' %}
+{% else %}
 <header>
   <strong>{{ entidad.nombre|upper }}</strong><br>{{ entidad.direccion }}
-  <h1>{% if m %}{% if m.tipo == 'I' %}Recibo de ingreso{% else %}Comprobante · {{ m.get_tipo_display }}{% endif %} N.º {{ m.folio }}
+  <h1>{% if m %}Comprobante · {{ m.get_tipo_display }} N.º {{ m.folio }}
   {% else %}Informe de {{ fondo.nombre }} · {{ mes|date:"F Y" }}{% endif %}</h1>
 </header>
 {% if m %}
   {% if m.anulado %}<h2 class="alerta">ANULADO · {{ m.anulado|date:"d/m/Y" }} · {{ m.motivo }}</h2>{% endif %}
-  <p>{{ m.fecha|date:"d/m/Y" }} · {{ m.get_fondo_display }}</p>
-  <p>{% if m.tipo == 'I' %}Recibimos de{% elif m.tipo == 'E' %}Entregado a{% else %}Referencia{% endif %} <strong>{{ m.persona|default:"Sin identificar" }}</strong></p>
+  <p>{{ m.fecha|date:"d/m/Y" }} · {{ m.fondo.nombre }}</p>
+  <p>{% if m.tipo == 'E' %}Entregado a{% else %}Referencia{% endif %} <strong>{{ m.persona|default:"Sin identificar" }}</strong></p>
   <p>{{ m.categoria }}{% if m.detalle %} · {{ m.detalle|linebreaksbr }}{% endif %}</p>
   <table><tr><th>Cantidad</th><th>Precio unitario</th><th>Total</th></tr>
     <tr><td>{{ m.cantidad }}</td><td>{{ m.precio|q }}</td><td><strong>{{ m.total|q }}</strong></td></tr></table>
@@ -80,6 +84,7 @@ footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
   {% endif %}
 {% endif %}
 <footer>{{ entidad.firma }}<br>Firma y sello</footer>
+{% endif %}
 </article>
 </main>
 {% if m and not m.anulado %}

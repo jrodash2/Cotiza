@@ -10,12 +10,13 @@ from django.db import transaction
 from django.db.models import DecimalField, F, Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from .forms import Arqueo, Datos, Registro
-from .models import Conciliacion, Encabezado, Movimiento
+from .forms import Arqueo, Datos, NuevoFondo, Registro, SaldosIniciales
+from .models import Conciliacion, Encabezado, Fondo, Movimiento
 
 
 def privado(view):
@@ -44,14 +45,14 @@ def resumen(mes, siguiente):
     activos = Movimiento.objects.filter(anulado=None, fecha__lt=siguiente)
     fondos = {clave: dict(clave=clave, nombre=nombre, anterior=Decimal(0),
                           ingresos=Decimal(0), egresos=Decimal(0), donados=0)
-              for clave, nombre in Movimiento.FONDOS}
+              for clave, nombre in Fondo.opciones()}
     previos = activos.filter(Q(fecha__lt=mes) | Q(tipo='A'))
     for fila in previos.order_by().values('fondo', 'tipo').annotate(
             importe=Sum(F('precio') * F('cantidad'), output_field=DecimalField())):
         fondos[fila['fondo']]['anterior'] += fila['importe'] * (-1 if fila['tipo'] == 'E' else 1)
     movimientos = activos.filter(fecha__gte=mes).exclude(tipo='A')
     for m in movimientos:
-        fondo = fondos[m.fondo]
+        fondo = fondos[m.fondo_id]
         if m.tipo == 'D':
             fondo['donados'] += m.cantidad
         else:
@@ -81,8 +82,8 @@ def panel(request):
     fondo = request.GET.get('fondo', '')
     if fondo:
         filas = filas.filter(fondo=fondo)
-    pagina = Paginator(filas.order_by('-fecha', '-pk'), 20).get_page(request.GET.get('pagina'))
-    datos.update(form=form, pagina=pagina, q=q, filtro=fondo)
+    pagina = Paginator(filas.select_related('fondo').order_by('-fecha', '-pk'), 20).get_page(request.GET.get('pagina'))
+    datos.update(primera_vez=not Movimiento.objects.filter(anulado=None).exists(), form=form, pagina=pagina, q=q, filtro=fondo)
     return render(request, 'tesoreria/panel.html', datos)
 
 
@@ -108,7 +109,7 @@ def nuevo(request):
                 return redirect('tesoreria:recibo', pk=previo.pk)
             if form.is_valid():
                 m = form.save(commit=False)
-                activos = Movimiento.objects.filter(fondo=m.fondo, anulado=None)
+                activos = Movimiento.objects.filter(fondo=m.fondo_id, anulado=None)
                 if m.tipo == 'A' and activos.filter(tipo='A').exists():
                     form.add_error('fondo', 'Este fondo ya tiene saldo inicial.')
                 elif m.tipo == 'A' and activos.filter(fecha__lt=m.fecha).exists():
@@ -117,7 +118,7 @@ def nuevo(request):
                     form.add_error('fecha', 'La fecha es anterior al saldo inicial.')
                 else:
                     m.autor = request.user
-                    m.apertura = m.fondo if m.tipo == 'A' else None
+                    m.apertura = m.fondo_id if m.tipo == 'A' else None
                     m.save()
                     return redirect('tesoreria:recibo', pk=m.pk)
     personas = Movimiento.objects.filter(anulado=None).exclude(persona='').order_by(
@@ -162,7 +163,7 @@ def informe(request):
         raise Http404
     grupos = {}
     for m in datos['movimientos']:
-        if m.fondo == clave:
+        if m.fondo_id == clave:
             grupos.setdefault((m.tipo, m.categoria.casefold()), []).append(m)
     secciones = []
     for tipo, nombre, campo in [('I', 'Ingresos', 'ingresos'), ('E', 'Egresos', 'egresos'),
@@ -177,3 +178,42 @@ def informe(request):
         secciones.append(dict(tipo=tipo, nombre=nombre, categorias=categorias, total=fondo[campo]))
     datos.update(fondo=fondo, secciones=secciones, entidad=Encabezado.objects.get(pk=1))
     return render(request, 'tesoreria/documento.html', datos)
+
+
+@privado
+@transaction.atomic
+def apertura(request):
+    mes, _ = periodo(request)
+    if request.method == 'POST':
+        # El mismo bloqueo que en nuevo evita saldos duplicados entre sesiones.
+        Encabezado.objects.select_for_update().get(pk=1)
+    registrados = {m.fondo_id: m for m in Movimiento.objects.select_related('fondo').filter(tipo='A', anulado=None)}
+    form = SaldosIniciales(request.POST if request.method == 'POST' else None,
+                           initial={'mes': mes}, registrados=registrados)
+    if request.method == 'POST' and form.is_valid():
+        mes = form.cleaned_data['mes']
+        for clave, _ in Fondo.opciones():
+            importe = form.cleaned_data.get(clave)
+            if importe is not None:
+                Movimiento.objects.create(fecha=mes, fondo_id=clave, apertura=clave, tipo='A',
+                                          precio=importe, categoria='Saldo inicial',
+                                          envio=uuid.uuid4(), autor=request.user)
+        return redirect(f"{reverse('tesoreria:panel')}?mes={mes:%Y-%m}")
+    return render(request, 'tesoreria/apertura.html', {
+        'mes': mes, 'form': form, 'registrados': registrados.values(),
+        'pendientes': len(registrados) < len(Fondo.opciones()),
+    })
+
+
+@privado
+@transaction.atomic
+def nuevo_fondo(request):
+    mes, _ = periodo(request)
+    if request.method == 'POST':
+        Encabezado.objects.select_for_update().get(pk=1)
+    form = NuevoFondo(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        form.instance.codigo = uuid.uuid4().hex
+        form.save()
+        return redirect(f"{reverse('tesoreria:apertura')}?mes={mes:%Y-%m}")
+    return render(request, 'tesoreria/form.html', dict(form=form, alta_fondo=True, mes=mes))
