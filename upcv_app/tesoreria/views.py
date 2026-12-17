@@ -139,8 +139,8 @@ def configurar(request):
     return render(request, 'tesoreria/form.html', dict(form=form, config=True))
 
 
-def seleccion(request, entidad, anulado=False):
-    modo = request.GET.get('marcas', '') if not anulado else ''
+def seleccion(request, entidad, movimiento=None):
+    modo = request.GET.get('marcas', '') if movimiento is None or movimiento.admite_marcas_tesoreria else ''
     firma = entidad.firma_png if modo in ('firma', 'ambas') else None
     sello = entidad.sello_inclinado if modo in ('sello', 'ambas') else None
     modo = 'ambas' if firma and sello else 'firma' if firma else 'sello' if sello else ''
@@ -152,7 +152,7 @@ def recibo(request, pk):
     m = get_object_or_404(Movimiento, pk=pk)
     entidad = Encabezado.objects.get(pk=1)
     return render(request, 'tesoreria/documento.html', dict(
-        m=m, mes=m.fecha, entidad=entidad, **seleccion(request, entidad, m.anulado)))
+        m=m, mes=m.fecha, entidad=entidad, **seleccion(request, entidad, m)))
 
 
 @privado
@@ -220,7 +220,7 @@ def jpg(request, pk):
     m = get_object_or_404(Movimiento.objects.select_related('fondo'), pk=pk)
     clase = 'recibo' if m.tipo == 'I' else 'comprobante'
     entidad = Encabezado.objects.get(pk=1)
-    marcas = seleccion(request, entidad, m.anulado)
+    marcas = seleccion(request, entidad, m)
     return FileResponse(imagen(m, entidad, marcas), as_attachment=True,
                         filename=f'{clase}-{m.folio}.jpg')
 

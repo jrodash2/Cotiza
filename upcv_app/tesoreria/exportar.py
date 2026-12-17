@@ -114,7 +114,7 @@ def imagen(m, entidad, marcas=None):
         texto('ANULADO · ' + m.motivo, 90, 1034, 1470, 84, 41, True, '#a53242', True)
     for x in (144, 930):
         dibujo.line((x, 1140, x + 576, 1140), fill=TINTA, width=2)
-    marcas = {} if m.anulado else (marcas or {})
+    marcas = (marcas or {}) if m.admite_marcas_tesoreria else {}
     sello_grande = ingreso and marcas.get('sello_img')
     if marcas:
         for campo, centro in [('firma_img', 432), ('sello_img', 1218)]:
@@ -125,10 +125,15 @@ def imagen(m, entidad, marcas=None):
                     tamano = tuple(max(1, round(d * escala)) for d in marca.size)
                     marca = marca.resize(tamano, Image.Resampling.LANCZOS)
                     hoja.paste(marca, (centro - marca.width // 2, 1140 - round(marca.height * .80)), marca)
-    inicio_nombre = 1166 if marcas.get('firma_img') else 1147
-    texto(entidad.firma, 120, inicio_nombre, 624, 1201 - inicio_nombre, 31, True, TINTA, True)
-    texto('Firma del tesorero(a)', 120, 1201, 624, 42, 27, centro=True)
-    texto('Sello de tesorería', 910, 1171 if sello_grande else (1157 if marcas.get('sello_img') else 1150), 616, 62, 30, centro=True)
+    if m.tipo == 'E':
+        texto(m.persona, 120, 1147, 624, 54, 31, True, TINTA, True)
+        texto('Firma de quien recibe', 120, 1201, 624, 42, 27, centro=True)
+        texto('Sello de quien recibe (opcional)', 910, 1150, 616, 62, 30, centro=True)
+    else:
+        inicio_nombre = 1166 if marcas.get('firma_img') else 1147
+        texto(entidad.firma, 120, inicio_nombre, 624, 1201 - inicio_nombre, 31, True, TINTA, True)
+        texto('Firma del tesorero(a)', 120, 1201, 624, 42, 27, centro=True)
+        texto('Sello de tesorería', 910, 1171 if sello_grande else (1157 if marcas.get('sello_img') else 1150), 616, 62, 30, centro=True)
     archivo = BytesIO()
     hoja.save(archivo, 'JPEG', quality=95, dpi=(300, 300))
     archivo.seek(0)

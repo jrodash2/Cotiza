@@ -69,6 +69,10 @@ class Movimiento(models.Model):
         return self.cantidad * self.precio
 
     @property
+    def admite_marcas_tesoreria(self):
+        return self.tipo != 'E' and not self.anulado
+
+    @property
     def mostrar_desglose(self):
         if self.cantidad > 1:
             return True

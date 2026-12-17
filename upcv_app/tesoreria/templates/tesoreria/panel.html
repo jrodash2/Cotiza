@@ -44,7 +44,7 @@
       </div>
       <hr>
       <h5>Descargas por fecha</h5>
-      <p>Incluye ambos días y todos los fondos. Se excluyen los anulados. Los recibos corresponden a ingresos y los comprobantes a egresos, saldos iniciales y donaciones.</p>
+      <p>Incluye ambos días y todos los fondos. Se excluyen los anulados. Los recibos corresponden a ingresos y los comprobantes a egresos, saldos iniciales y donaciones. En los egresos firma quien recibe el dinero.</p>
       <form method="get" action="{% url 'tesoreria:lote' %}" class="row g-2 align-items-end">
         <label class="col-md-3">Desde<input class="form-control" type="date" name="desde" required value="{{ mes|date:'Y-m-d' }}"></label>
         <label class="col-md-3">Hasta<input class="form-control" type="date" name="hasta" required value="{{ ultimo|date:'Y-m-d' }}"></label>
@@ -55,7 +55,7 @@
           </select>
         </label>
         {% if entidad.firma_png or entidad.sello_png %}
-        <label class="col-md-6">Firma y sello en el PDF
+        <label class="col-md-6">Firma y sello de Tesorería (excepto egresos)
           <select class="form-select" name="marcas">{% include 'tesoreria/marcas.html' %}</select>
         </label>
         {% endif %}
@@ -92,7 +92,7 @@
             <td><b>{{ m.persona }}</b><div>{{ m.categoria }} {% if m.detalle %}· {{ m.detalle }}{% endif %}</div></td>
             <td>{{ m.get_medio_display|default:"—" }}</td>
             <td class="text-nowrap">{% if m.tipo == 'D' %}{{ m.cantidad }} uds.{% else %}{{ m.total|q }}{% endif %}</td>
-            <td><a href="{% url 'tesoreria:recibo' m.pk %}">Ver #{{ m.folio }}</a> · {% if not m.anulado and entidad.firma_png or not m.anulado and entidad.sello_png %}
+            <td><a href="{% url 'tesoreria:recibo' m.pk %}">Ver #{{ m.folio }}</a> · {% if m.admite_marcas_tesoreria and entidad.firma_png or m.admite_marcas_tesoreria and entidad.sello_png %}
               <details><summary>Descargar JPG</summary>
                 <form action="{% url 'tesoreria:jpg' m.pk %}" method="get">
                   <select name="marcas" aria-label="Firma y sello para JPG">{% include 'tesoreria/marcas.html' %}</select>

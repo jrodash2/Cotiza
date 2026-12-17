@@ -21,7 +21,7 @@
   {% endif %}
   {% if m %}<a href="{% url 'tesoreria:nuevo' %}?mes={{ mes|date:'Y-m' }}">Nuevo movimiento</a>{% endif %}
 </nav>
-{% if not m.anulado %}
+{% if not m or m.admite_marcas_tesoreria %}
 <form class="opciones-firma" method="get">
   {% if not m %}<input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}"><input type="hidden" name="fondo" value="{{ clave }}">{% endif %}
   {% if entidad.firma_png or entidad.sello_png %}
