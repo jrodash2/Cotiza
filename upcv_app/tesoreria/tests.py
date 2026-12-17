@@ -173,3 +173,25 @@ class TesoreriaTests(TestCase):
         texto = pdf.pages[0].extract_text()
         self.assertEqual(texto.count('Persona'), 350)
         self.assertIn('Q 525.00', texto)
+
+    def test_paginacion_y_membrete(self):
+        from .models import Encabezado
+        Encabezado.objects.filter(pk=1).update(nombre='Centro Norte', direccion='Zona 4')
+        for i in range(12):
+            self.registrar(persona=f'Familia {i}')
+        self.registrar(fondo='P', persona='Familia externa')
+        resultado = self.client.get(self.url, dict(mes='2026-11', q='Familia', fondo='T',
+                                                   limite=10, pagina=2))
+        self.assertEqual(len(resultado.context['pagina']), 2)
+        self.assertContains(resultado, '11–12 de 12 movimientos')
+        self.assertContains(resultado, 'q=Familia&amp;limite=10&amp;pagina=1')
+        egreso = self.registrar('E').url
+        for url in (egreso, self.url + 'informe/' + self.fecha + '&fondo=general',
+                    self.url + 'informe/' + self.fecha + '&fondo=resumen'):
+            vista = self.client.get(url)
+            for texto in ('Centro Norte', 'Zona 4', 'ienpg.svg'):
+                self.assertContains(vista, texto)
+        pagina = self.pdf('informe/', mes='2026-11', fondo='general', pdf='descargar').pages[0]
+        self.assertIn('Centro Norte', pagina.extract_text())
+        self.assertIn('Zona 4', pagina.extract_text())
+        self.assertTrue(pagina['/Resources']['/XObject'])

@@ -1,0 +1,14 @@
+@font-face{font-family:Lato;src:url('fonts/Lato-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Lato;src:url('fonts/Lato-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+.tes-panel .table,.tes-paginas{font-family:Lato,Arial,sans-serif;font-variant-numeric:tabular-nums}
+#movimientos{scroll-margin-top:115px}
+.tes-panel .table thead th{font-size:13px;background:#edf5f4;color:#195c59;white-space:nowrap}
+.tes-panel .table td{font-size:15px;padding-block:14px}
+.tes-panel .table td:nth-child(6){text-align:right;font-weight:700}
+.tes-panel .table td:last-child{white-space:nowrap}
+.tes-paginas,.tes-paginas nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tes-paginas{justify-content:space-between;font-size:14px;color:#536677;margin-bottom:8px}
+.tes-paginas :is(a,button,strong){display:inline-grid;place-items:center;min-width:34px;height:34px;border-radius:8px;border:1px solid #d6e4e2;background:white;color:#07685e;font:inherit;text-decoration:none;cursor:pointer;padding:0 7px}
+.tes-paginas :is(a,button):hover,.tes-paginas strong{background:#07685e;color:white;border-color:#07685e}
+.tes-paginas select{border:1px solid #ccdada;border-radius:7px;padding:6px;color:inherit;background:white;font:inherit}
+@media print{.tes-paginas{display:none!important}}

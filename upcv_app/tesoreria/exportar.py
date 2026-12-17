@@ -4,19 +4,22 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import SpooledTemporaryFile
 
-import reportlab
 from django.http import FileResponse
 from django.utils.formats import date_format
 from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 
 from .templatetags.moneda import letras, q
 
 CARTA = (792, 612)
 CUARTO = (396, 306)
 OFICIO = (612, 936)
-FUENTES = Path(reportlab.__file__).parent / 'fonts'
+FUENTES = Path(__file__).parent / 'static' / 'tesoreria' / 'fonts'
+for estilo in ('Lato-Regular', 'Lato-Bold'):
+    pdfmetrics.registerFont(TTFont(estilo, str(FUENTES / (estilo + '.ttf'))))
 LOGO = Path(__file__).resolve().parent.parent / 'iglesia' / 'ienpg.png'
 TINTA = '#153d52'
 VERDE = '#11645d'
@@ -43,7 +46,7 @@ def envolver(texto, ancho, medir):
 
 @lru_cache(maxsize=80)
 def fuente(tamano, negrita):
-    return ImageFont.truetype(str(FUENTES / ('VeraBd.ttf' if negrita else 'Vera.ttf')), tamano)
+    return ImageFont.truetype(str(FUENTES / ('Lato-Bold.ttf' if negrita else 'Lato-Regular.ttf')), tamano)
 
 
 def imagen(m, entidad):
@@ -65,55 +68,53 @@ def imagen(m, entidad):
             dibujo.text((izq, inicio + i * paso), fila, font=tipografia, fill=color)
 
     ingreso = m.tipo == 'I'
+    dibujo.rectangle((0, 0, 1650, 18), fill=VERDE)
     with Image.open(LOGO) as logo:
         marca = logo.convert('RGBA')
-        marca.thumbnail((225, 245))
-        hoja.paste(marca, (66, 62), marca)
-    nombre = entidad.nombre.upper()
-    if nombre in ('IGLESIA PRESBITERIANA MONTE DE SANTIDAD', 'IGLESIA EVANGÉLICA PRESBITERIANA MONTE DE SANTIDAD'):
-        texto('IGLESIA EVANGÉLICA PRESBITERIANA', 292, 65, 795, 64, 39, centro=True)
-        texto('“MONTE DE SANTIDAD”', 292, 130, 795, 76, 56, True, centro=True)
-    else:
-        texto(nombre, 292, 65, 795, 140, 48, True, centro=True)
-    texto(entidad.direccion, 292, 207, 795, 93, 33, centro=True)
-    dibujo.rounded_rectangle((1110, 60, 1590, 209), radius=20, outline=TINTA, width=3)
-    texto('R E C I B O' if ingreso else 'COMPROBANTE', 1120, 68, 460, 52, 33, True, centro=True)
-    texto('No. ' + m.folio, 1120, 120, 460, 82, 51, True, '#ab2536', True)
-    texto('POR  ' + q(m.total), 1095, 215, 505, 90, 45, True, centro=True)
-    dibujo.rounded_rectangle((55, 326, 1595, 1215), radius=22, outline=TINTA, width=3)
-
-    def linea(etiqueta, valor, y, alto=103):
-        texto(etiqueta, 85, y, 343, alto, 30, True)
-        texto(valor, 438, y, 1110, alto, 39)
-        dibujo.line((430, y + alto, 1555, y + alto), fill=TINTA, width=2)
-
-    linea('RECIBIDO DE' if ingreso else 'ENTREGADO A' if m.tipo == 'E' else 'REFERENCIA',
-          m.persona or ('Anónimo' if ingreso else '—'), 340)
-    linea('LA CANTIDAD DE', letras(m.total), 451, 118)
+        marca.thumbnail((161, 187))
+        hoja.paste(marca, (70, 60), marca)
+    texto(entidad.nombre, 267, 49, 871, 116, 50, True)
+    texto(entidad.direccion, 267, 166, 871, 79, 34)
+    texto('RECIBO DE INGRESO' if ingreso else 'COMPROBANTE', 1152, 71, 430, 58, 33, True, VERDE, True)
+    texto('No. ' + m.folio, 1152, 134, 430, 83, 57, True, '#a53242', True)
+    dibujo.line((70, 270, 1580, 270), fill='#c69b52', width=4)
+    dibujo.rounded_rectangle((70, 308, 1580, 506), radius=25, fill='#e9f5f2')
+    texto(m.get_tipo_display().upper() + '   /   ' + m.fondo.nombre.upper(), 112, 320, 820, 74, 32, True, VERDE)
+    texto(q(m.total), 110, 389, 828, 105, 79, True, VERDE)
+    dibujo.line((965, 345, 965, 470), fill='#b7d9d1', width=3)
+    texto(date_format(m.fecha, r'd \d\e F \d\e Y'), 1000, 338, 544, 77, 38, True, TINTA, True)
+    texto(m.get_medio_display(), 1000, 410, 544, 68, 36, centro=True)
+    texto('RECIBIDO DE' if ingreso else 'ENTREGADO A' if m.tipo == 'E' else 'REFERENCIA',
+          75, 538, 615, 50, 30, True, VERDE)
+    texto(m.persona or 'Sin identificar', 75, 594, 615, 119, 45, True)
+    texto('CANTIDAD EN LETRAS', 739, 538, 830, 50, 30, True, VERDE)
+    texto(letras(m.total), 739, 594, 830, 119, 41)
+    dibujo.line((70, 730, 1580, 730), fill='#d6e2e5', width=3)
     if ingreso:
-        texto('POR CONCEPTO DE', 85, 600, 340, 65, 29, True)
-        conceptos = [('diezmo', 'Diezmo del mes de', m.detalle or date_format(m.fecha, 'F Y')),
-                     ('especial', 'Ofrenda especial', m.detalle),
-                     ('otros', 'Otros', ' · '.join(filter(None, [m.categoria, m.detalle])))]
-        for i, (clave, nombre, detalle) in enumerate(conceptos):
-            y = 585 + i * 104
-            dibujo.rectangle((434, y + 25, 492, y + 75), outline=TINTA, width=3)
-            texto(nombre, 511, y, 365, 100, 33, True)
-            if m.concepto_recibo == clave:
-                dibujo.line([(441, y + 50), (459, y + 67), (490, y + 22)], fill=VERDE, width=8)
-                texto(detalle, 883, y, 671, 99, 38)
-            dibujo.line((880, y + 100, 1555, y + 100), fill=TINTA, width=2)
-    else:
-        linea(m.get_tipo_display().upper(), m.categoria, 580)
-        linea('CONCEPTO', m.detalle or '—', 690, 145)
-    texto(date_format(m.fecha, r'd \d\e F \d\e Y'), 998, 904, 560, 78, 35, True, centro=True)
-    info = [m.fondo.nombre, m.get_medio_display(), f'{m.cantidad} × {q(m.precio)}']
-    texto('  ·  '.join(filter(None, info)), 86, 904, 890, 82, 30)
+        for x, codigo, etiqueta in [(80, 'diezmo', 'Diezmo'), (557, 'especial', 'Ofrenda especial'), (1220, 'otros', 'Otros')]:
+            activo = m.concepto_recibo == codigo
+            dibujo.rounded_rectangle((x, 762, x + 50, 812), radius=10,
+                                     outline=VERDE, width=3, fill=VERDE if activo else 'white')
+            if activo:
+                dibujo.line([(x + 9, 787), (x + 21, 799), (x + 42, 773)], fill='white', width=6)
+            texto(etiqueta, x + 73, 748, 383, 78, 37, True)
+        dibujo.line((70, 846, 1580, 846), fill='#d6e2e5', width=3)
+    detalle = m.detalle
+    if ingreso and m.concepto_recibo == 'diezmo' and not detalle:
+        detalle = date_format(m.fecha, 'F Y')
+    y = 860 if ingreso else 765
+    texto('CONCEPTO', 75, y, 980, 44, 30, True, VERDE)
+    texto(' · '.join(filter(None, [m.categoria, detalle])), 75, y + 48, 995, 1020 - y - 48, 41)
+    texto('CANTIDAD × PRECIO', 1110, y, 468, 44, 29, True, VERDE, True)
+    texto(f'{m.cantidad} × {q(m.precio)}', 1110, y + 48, 468, 82, 38, True, TINTA, True)
     if m.anulado:
-        texto('ANULADO · ' + m.motivo, 88, 990, 1460, 100, 42, True, '#ab2536', True)
-    dibujo.line((110, 1105, 815, 1105), fill=TINTA, width=2)
-    texto(entidad.firma + ' · Firma del tesorero(a)', 106, 1110, 720, 92, 28, centro=True)
-    texto('Sello de tesorería', 880, 1120, 640, 70, 27, centro=True)
+        dibujo.rounded_rectangle((75, 1030, 1575, 1123), radius=14, fill='#ffedef')
+        texto('ANULADO · ' + m.motivo, 90, 1034, 1470, 84, 41, True, '#a53242', True)
+    for x in (144, 930):
+        dibujo.line((x, 1140, x + 576, 1140), fill=TINTA, width=2)
+    texto(entidad.firma, 120, 1147, 624, 54, 31, True, TINTA, True)
+    texto('Firma del tesorero(a)', 120, 1201, 624, 42, 27, centro=True)
+    texto('Sello de tesorería', 910, 1150, 616, 62, 30, centro=True)
     archivo = BytesIO()
     hoja.save(archivo, 'JPEG', quality=95, dpi=(300, 300))
     archivo.seek(0)
@@ -183,7 +184,7 @@ def ajustar(pdf, filas, ancho, alto):
         resultado = [[]]
         usado = 0
         for estilo, etiqueta, monto in filas:
-            fuente_pdf = 'Helvetica' if estilo == 'item' else 'Helvetica-Bold'
+            fuente_pdf = 'Lato-Regular' if estilo == 'item' else 'Lato-Bold'
             limite = espacio - tam * 1.4 - pdf.stringWidth(monto, fuente_pdf, tam)
             if limite < tam * 4:
                 return None
@@ -224,24 +225,36 @@ def oficio(datos, informes, titulo, nombre, descargar):
     pdf.setTitle(titulo)
     entidad = datos['entidad']
 
-    def centrar(texto, y, puntos, fuente_pdf='Helvetica'):
+    def centrar(texto, y, puntos, fuente_pdf='Lato-Regular'):
         longitud = pdf.stringWidth(texto, fuente_pdf, puntos)
         pdf.setFont(fuente_pdf, puntos * min(1, 550 / max(1, longitud)))
         pdf.drawCentredString(306, y, texto)
 
-    pdf.setFillColor(TINTA)
-    centrar(entidad.nombre, 900, 14, 'Helvetica-Bold')
-    centrar(entidad.direccion, 884, 10)
     pdf.setFillColor(VERDE)
-    centrar(titulo + '   /   ' + date_format(datos['mes'], 'F Y').capitalize(), 858, 16, 'Helvetica-Bold')
+    pdf.rect(0, 929, 612, 7, fill=1, stroke=0)
+    pdf.drawImage(str(LOGO), 27, 864, 45, 55, mask='auto', preserveAspectRatio=True)
+    for valor, y, puntos, tipo in [(entidad.nombre, 898, 15, 'Lato-Bold'),
+                                    (entidad.direccion, 879, 11, 'Lato-Regular')]:
+        lineas = envolver(valor, 500, lambda s: pdf.stringWidth(s, tipo, puntos))
+        while len(lineas) > 2:
+            puntos -= 1
+            lineas = envolver(valor, 500, lambda s: pdf.stringWidth(s, tipo, puntos))
+        pdf.setFont(tipo, puntos)
+        pdf.setFillColor(TINTA)
+        for i, linea in enumerate(lineas):
+            pdf.drawString(84, y + (len(lineas) - 1 - i) * puntos, linea)
+    pdf.setStrokeColor('#c69b52')
+    pdf.line(27, 858, 585, 858)
+    pdf.setFillColor(VERDE)
+    centrar(titulo + '   /   ' + date_format(datos['mes'], 'F Y').capitalize(), 835, 16, 'Lato-Bold')
     filas = list(filas_informe(datos, informes))
-    tam, n, columnas = ajustar(pdf, filas, 558, 766)
+    tam, n, columnas = ajustar(pdf, filas, 558, 743)
     ancho = (558 - 12 * (n - 1)) / n
     colores = {'titulo': VERDE, 'seccion': '#dcece9', 'subtotal': '#eef4f6', 'item': '#ffffff'}
     for i, columna in enumerate(columnas):
         x = 27 + i * (ancho + 12)
-        y = 840
-        extra = (766 - sum(f[-1] for f in columna)) / len(columna)
+        y = 817
+        extra = (743 - sum(f[-1] for f in columna)) / len(columna)
         if i and i == len(columnas)-1:
             extra = min(extra, .55 * tam)
         for estilo, fuente_pdf, lineas, monto, altura in columna:

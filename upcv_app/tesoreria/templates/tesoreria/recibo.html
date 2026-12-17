@@ -1,42 +1,25 @@
-{% load static moneda %}
-<header class="membrete">
-  <img src="{% static 'iglesia/ienpg.svg' %}" alt="IENPG">
-  <div class="entidad">
-    {% if entidad.nombre == 'Iglesia Presbiteriana Monte de Santidad' or entidad.nombre == 'Iglesia Evangélica Presbiteriana Monte de Santidad' %}
-    Iglesia Evangélica Presbiteriana
-    <strong>“Monte de Santidad”</strong>
-    {% else %}<strong>{{ entidad.nombre }}</strong>{% endif %}
-    <span>{{ entidad.direccion }}</span>
-  </div>
-  <div class="importe">
-    <div class="folio"><span aria-label="Recibo de ingreso">Recibo</span><b>No. {{ m.folio }}</b></div>
-    <div>Por <strong>{{ m.total|q }}</strong></div>
-  </div>
-</header>
-<section class="cuerpo">
-  {% if m.anulado %}<h2 class="alerta">ANULADO · {{ m.anulado|date:"d/m/Y" }} · {{ m.motivo }}</h2>{% endif %}
-  <div class="renglon">Recibido de <span>{{ m.persona|default:"Anónimo" }}</span></div>
-  <div class="renglon">La cantidad de <span>{{ m.total|letras }}</span></div>
+{% load moneda %}
+{% if m.anulado %}<p class="alerta">ANULADO · {{ m.anulado|date:"d/m/Y" }} · {{ m.motivo }}</p>{% endif %}
+<div class="importe">
+  <div><small>{{ m.get_tipo_display }} · {{ m.fondo.nombre }}</small><h1>{{ m.total|q }}</h1></div>
+  <div><b>{{ m.fecha|date:"d \d\e F \d\e Y" }}</b><span>{{ m.get_medio_display }}</span></div>
+</div>
+<div class="datos">
+  <div><small>{% if m.tipo == 'I' %}Recibido de{% elif m.tipo == 'E' %}Entregado a{% else %}Referencia{% endif %}</small>
+    <strong>{{ m.persona|default:"Sin identificar" }}</strong></div>
+  <div><small>Cantidad en letras</small>{{ m.total|letras }}</div>
+</div>
+{% if m.tipo == 'I' %}
   {% with concepto=m.concepto_recibo %}
-  <div class="conceptos">
-    <div>Por concepto de</div>
-    <div>
-      <div class="opcion"><b>{% if concepto == 'diezmo' %}✓{% endif %}</b>Diezmo del mes de
-        <span>{% if concepto == 'diezmo' %}{% if m.detalle %}{{ m.detalle }}{% else %}{{ m.fecha|date:"F Y"|capfirst }}{% endif %}{% endif %}</span>
-      </div>
-      <div class="opcion"><b>{% if concepto == 'especial' %}✓{% endif %}</b>Ofrenda especial
-        <span>{% if concepto == 'especial' %}{{ m.detalle }}{% endif %}</span>
-      </div>
-      <div class="opcion"><b>{% if concepto == 'otros' %}✓{% endif %}</b>Otros
-        <span>{% if concepto == 'otros' %}{{ m.categoria }}{% if m.detalle %} · {{ m.detalle }}{% endif %}{% endif %}</span>
-      </div>
-    </div>
+  <div class="opciones">
+    <div><b>{% if concepto == 'diezmo' %}✓{% endif %}</b>Diezmo</div>
+    <div><b>{% if concepto == 'especial' %}✓{% endif %}</b>Ofrenda especial</div>
+    <div><b>{% if concepto == 'otros' %}✓{% endif %}</b>Otros</div>
   </div>
   {% endwith %}
-  <div class="lugar">{{ entidad.direccion }} · <strong>{{ m.fecha|date:"d \d\e F \d\e Y" }}</strong></div>
-  <div class="pie">
-    <div>{{ entidad.firma }}<br>Firma del tesorero(a)</div>
-    <div>Sello de tesorería</div>
-    <small>{{ m.fondo.nombre }}<br>{{ m.get_medio_display }}{% if m.cantidad > 1 %} · {{ m.cantidad }} × {{ m.precio|q }}{% endif %}</small>
-  </div>
-</section>
+{% endif %}
+<div class="concepto">
+  <div><small>Concepto</small>{{ m.categoria }}{% if m.detalle %} · {{ m.detalle }}{% elif m.tipo == 'I' and m.concepto_recibo == 'diezmo' %} · {{ m.fecha|date:"F Y"|capfirst }}{% endif %}</div>
+  <div><small>Cantidad × precio</small>{{ m.cantidad }} × {{ m.precio|q }}</div>
+</div>
+<div class="firmas"><div>{{ entidad.firma }}<span>Firma del tesorero(a)</span></div><div>Sello de tesorería</div></div>

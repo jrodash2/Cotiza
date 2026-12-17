@@ -82,7 +82,11 @@ def panel(request):
     fondo = request.GET.get('fondo', '')
     if fondo:
         filas = filas.filter(fondo=fondo)
-    pagina = Paginator(filas.select_related('fondo').order_by('-fecha', '-pk'), 20).get_page(request.GET.get('pagina'))
+    tamanos = (10, 20, 50, 100)
+    limite = next((n for n in tamanos if str(n) == request.GET.get('limite')), 20)
+    pagina = Paginator(filas.select_related('fondo').order_by('-fecha', '-pk'), limite).get_page(request.GET.get('pagina'))
+    datos.update(tamanos=tamanos, limite=limite, entidad=Encabezado.objects.get(pk=1),
+                 numeros=pagina.paginator.get_elided_page_range(pagina.number, on_each_side=1, on_ends=1))
     datos.update(primera_vez=not Movimiento.objects.filter(anulado=None).exists(), form=form, pagina=pagina, q=q, filtro=fondo)
     return render(request, 'tesoreria/panel.html', datos)
 

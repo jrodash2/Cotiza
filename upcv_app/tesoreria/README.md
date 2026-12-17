@@ -77,3 +77,12 @@ El logotipo usa el recurso estático existente `iglesia/ienpg.svg`.
   1650 × 1275 píxeles. Los documentos anulados conservan su marca en el JPG.
 - Se utilizan Pillow y ReportLab, ya incluidos en las dependencias del proyecto,
   y el logotipo existente en `iglesia/ienpg.png`.
+
+## Presentación e impresión
+
+El listado permite elegir 10, 20, 50 o 100 filas por página. En cada tabla larga
+de un informe puedes elegir también «Todas». Los totales y los archivos siempre
+incluyen todos los registros del informe. Los documentos usan el nombre y la
+dirección de «Configurar encabezado y firma». Las fuentes Lato y su licencia
+se incluyen en `static/tesoreria/fonts/`. Al actualizar en cPanel, conserva esta
+carpeta dentro del módulo y ejecuta `python manage.py collectstatic --noinput`.

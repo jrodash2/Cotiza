@@ -1,0 +1,60 @@
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f5;color:#17394a;font:16px/1.4 Lato,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,.acciones,details{max-width:940px;margin:24px auto;padding:0 16px}
+.acciones{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.acciones a,button{font:inherit;font-weight:700;text-decoration:none;color:#08675e;background:white;border:1px solid #c9dedc;border-radius:9px;padding:10px 15px;cursor:pointer}
+.acciones a:first-child{margin-right:auto}
+button,.acciones a[href*="descargar"],.acciones a[href$=".jpg"]{background:#09695e;color:white;border-color:#09695e}
+.acciones a:hover,button:hover{box-shadow:0 3px 10px #14394620}
+article{background:white;padding:4% 5%;border-top:5px solid #0b655e;border-radius:14px;box-shadow:0 5px 24px #17394a0e;overflow-wrap:anywhere}
+.membrete,.titulo,.importe,.datos,.concepto,.firmas,.opciones{display:flex;align-items:center;gap:20px}
+.membrete{padding-bottom:22px;border-bottom:2px solid #c69b52}
+.membrete img{width:62px;flex:none}
+.membrete strong{font-size:1.28em;line-height:1.2}
+.membrete span,.importe span,.firmas span{display:block;color:#536778;margin-top:4px}
+.titulo,.importe{justify-content:space-between;padding:18px 22px;border-radius:10px;background:#e9f5f2;margin:22px 0;color:#095c54}
+h1,h2{margin:0;font-size:1.4em;line-height:1.2}
+h2{font-size:1.12em;margin:24px 0 10px}
+table{border-collapse:collapse;width:100%;margin-bottom:16px}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid #dce6e9}
+td:last-child,th:last-child,.num{text-align:right;white-space:nowrap}
+th{background:#eff4f6}
+thead th,.saldo th{background:#11645d;color:white}
+.grupo th{color:#13665e;background:#e9f5f2}
+tbody tr:nth-child(odd) td{background:#f9fbfb}
+footer,.firmas div{border-top:1px solid #657b85;padding-top:7px;text-align:center}
+footer{max-width:260px;margin:54px auto 0}
+.folio,.importe div:last-child,.concepto div:last-child{text-align:right;margin-left:auto;flex:none;max-width:42%}
+.folio b{font-size:1.45em;color:#a53242}
+.folio span,small{display:block;color:#476374;font-size:.77em;text-transform:uppercase;font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+.importe h1{font-size:2.1em}
+.datos,.concepto{align-items:start;padding:4px 0 18px;font-size:1.1em}
+.datos>div:first-child{flex:0 0 42%}
+.opciones{padding:15px 0;margin-bottom:14px;border-block:1px solid #dae5e7;flex-wrap:wrap;font-weight:bold}
+.opciones div{display:flex;align-items:center;gap:7px}
+.opciones b{border:1.5px solid #85a4a4;border-radius:5px;width:21px;height:21px;display:grid;place-content:center}
+.opciones b:not(:empty){background:#11645d;color:white}
+.firmas{align-items:start;justify-content:space-around;margin-top:62px;font-size:.9em}
+.firmas div{width:38%}
+.alerta,details button{background:#ffedef;color:#a52c3d;padding:10px;border-color:#a52c3d}
+input{padding:10px;width:55%;font:inherit}
+@media screen and (max-width:650px){
+  body{font-size:14px}main{padding:0 6px}article{padding:18px 12px}
+  .membrete,.titulo,.importe,.opciones{gap:10px;flex-wrap:wrap}
+  .membrete img{width:44px}.membrete strong{font-size:1.08em}.membrete>div:first-of-type{flex:1}
+  .folio{font-size:.82em}.importe,.titulo{padding:12px}.importe h1{font-size:1.6em}
+  .datos,.concepto{display:grid;gap:10px;font-size:1em}.concepto div:last-child{text-align:left;max-width:none;margin:0}
+  td,th{padding:7px 4px;font-size:12px}td:last-child,th:last-child,.num{white-space:normal}
+}
+@page{size:8.5in 13in;margin:12mm}
+@media print{
+  body{background:white;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  main,article{margin:0;padding:0;max-width:none;box-shadow:none;border-radius:0}
+  .acciones,details{display:none}
+  [data-paginar] tr[hidden]{display:table-row!important}
+  tr,footer,.recibo{break-inside:avoid}
+  h2,.grupo{break-after:avoid}
+  td,th{padding:3px}
+  .membrete{padding:12px 0}
+  .recibo{padding:6mm;border:1px solid #cad9dd;border-top:4px solid #11645d;font-size:11pt}
+}

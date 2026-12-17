@@ -1,8 +1,9 @@
 {% extends 'almacen/base.html' %}
-{% load moneda %}
+{% load moneda static %}
 {% block title %}Tesorería · Cotiza{% endblock %}
 {% block content %}
-<div class="container-fluid">
+<link rel="stylesheet" href="{% static 'tesoreria/tablas.css' %}">
+<div class="container-fluid tes-panel">
   <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
     <div><h3>Tesorería</h3><span>{{ mes|date:"F Y"|capfirst }} · Saldos en quetzales</span></div>
     <form class="d-flex gap-2" method="get">
@@ -36,7 +37,8 @@
   <section class="card">
     <div class="card-body">
       <div class="d-flex align-items-center flex-wrap gap-2">
-        <h5 class="me-auto">Informes de {{ mes|date:"F Y" }}</h5>
+        <img src="{% static 'iglesia/ienpg.svg' %}" alt="IENPG" width="46" height="56">
+        <div class="me-auto"><h5>Informes de {{ mes|date:"F Y" }}</h5><strong>{{ entidad.nombre }}</strong><div>{{ entidad.direccion }}</div></div>
         <a class="btn btn-outline-primary" href="{% url 'tesoreria:informe' %}?mes={{ mes|date:'Y-m' }}&fondo=resumen">Resumen general</a>
         <a class="btn btn-primary" href="{% url 'tesoreria:informe' %}?mes={{ mes|date:'Y-m' }}&fondo=general">Informe general completo</a>
       </div>
@@ -61,15 +63,18 @@
   </section>
   <section class="card">
     <div class="card-header">
-      <h5>Movimientos y recibos</h5>
-      <form method="get" class="row g-2 mt-2">
+      <h5 id="movimientos">Movimientos y recibos</h5>
+      <form method="get" action="#movimientos" class="row g-2 mt-2">
         <input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}">
-        <div class="col-md-5"><input class="form-control" type="search" aria-label="Buscar movimiento" name="q" placeholder="Hermano, categoría o concepto" value="{{ q }}"></div>
+        <div class="col-md-4"><input class="form-control" type="search" aria-label="Buscar movimiento" name="q" placeholder="Hermano, categoría o concepto" value="{{ q }}"></div>
         <div class="col-md-3"><select class="form-select" name="fondo" aria-label="Fondo">
           <option value="">Todos los fondos</option>
           {% for f in fondos %}<option value="{{ f.clave }}" {% if filtro == f.clave %}selected{% endif %}>{{ f.nombre }}</option>{% endfor %}
         </select></div>
-        <div class="col-md-4"><button class="btn btn-primary">Buscar</button> <a class="btn btn-light" href="?mes={{ mes|date:'Y-m' }}">Limpiar</a></div>
+        <div class="col-md-2"><select class="form-select" name="limite" aria-label="Filas por página" onchange="this.form.requestSubmit()">
+          {% for n in tamanos %}<option value="{{ n }}" {% if limite == n %}selected{% endif %}>{{ n }} filas</option>{% endfor %}
+        </select></div>
+        <div class="col-md-3"><button class="btn btn-primary">Buscar</button> <a class="btn btn-light" href="?mes={{ mes|date:'Y-m' }}">Limpiar</a></div>
       </form>
     </div>
     <div class="table-responsive">
@@ -87,10 +92,21 @@
         {% empty %}<tr><td colspan="7" class="text-center py-4">Sin movimientos para esta consulta.</td></tr>{% endfor %}</tbody>
       </table>
     </div>
-    <div class="card-body d-flex gap-3">
-      {% if pagina.has_previous %}<a href="?mes={{ mes|date:'Y-m' }}&fondo={{ filtro|urlencode }}&q={{ q|urlencode }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
-      <span>{{ pagina.paginator.count }} registros · Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-      {% if pagina.has_next %}<a href="?mes={{ mes|date:'Y-m' }}&fondo={{ filtro|urlencode }}&q={{ q|urlencode }}&pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+    <div class="card-body tes-paginas">
+      <span>{{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }} movimientos</span>
+      {% if pagina.has_other_pages %}
+      <nav aria-label="Páginas de movimientos">
+        {% with mes_txt=mes|date:'Y-m' %}
+        {% if pagina.has_previous %}<a href="?mes={{ mes_txt }}&amp;fondo={{ filtro|urlencode }}&amp;q={{ q|urlencode }}&amp;limite={{ limite }}&amp;pagina={{ pagina.previous_page_number }}#movimientos" aria-label="Anterior">←</a>{% endif %}
+        {% for n in numeros %}
+          {% if n == pagina.number %}<strong aria-current="page">{{ n }}</strong>
+          {% elif n == pagina.paginator.ELLIPSIS %}<span>{{ n }}</span>
+          {% else %}<a href="?mes={{ mes_txt }}&amp;fondo={{ filtro|urlencode }}&amp;q={{ q|urlencode }}&amp;limite={{ limite }}&amp;pagina={{ n }}#movimientos">{{ n }}</a>{% endif %}
+        {% endfor %}
+        {% if pagina.has_next %}<a href="?mes={{ mes_txt }}&amp;fondo={{ filtro|urlencode }}&amp;q={{ q|urlencode }}&amp;limite={{ limite }}&amp;pagina={{ pagina.next_page_number }}#movimientos" aria-label="Siguiente">→</a>{% endif %}
+        {% endwith %}
+      </nav>
+      {% endif %}
     </div>
   </section>
   <section class="card" id="conciliar"><div class="card-body">
