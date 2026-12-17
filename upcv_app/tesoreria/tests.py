@@ -323,3 +323,23 @@ class TesoreriaTests(TestCase):
                 self.assertEqual(libro.active['H9'].value, 100.25)
             elif clave == 'P':
                 self.assertEqual([c.value for c in libro.active[9][5:]], [3, 7, 21])
+
+    def test_nombre_y_cargo_bajo_firma(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        recibo = self.registrar().url
+        egreso = self.registrar('E').url
+        informe = self.url + 'informe/'
+        for cargo in ('Tesorera', 'Tesorero'):
+            self.assertRedirects(self.client.post(self.url + 'configurar/', {
+                'nombre': 'Centro', 'firma': 'Alex López', 'cargo': cargo}), self.url)
+            for ruta in (recibo, informe):
+                self.assertContains(self.client.get(ruta), '<strong>Alex López</strong>')
+                self.assertContains(self.client.get(ruta), cargo)
+            self.assertNotContains(self.client.get(egreso), 'Alex López')
+            texto = self.pdf('informe/', pdf='descargar').pages[0].extract_text()
+            self.assertIn('Alex López\n' + cargo, texto)
+            respuesta = self.client.get(informe, {'excel': 'descargar'})
+            hoja = load_workbook(BytesIO(b''.join(respuesta.streaming_content))).active
+            self.assertEqual(hoja.cell(hoja.max_row - 1, 1).value, 'Alex López')
+            self.assertEqual(hoja.cell(hoja.max_row, 1).value, cargo)

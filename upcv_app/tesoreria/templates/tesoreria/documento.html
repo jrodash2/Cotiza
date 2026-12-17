@@ -102,7 +102,7 @@
   {% if firma_img %}<img src="{{ firma_img|png }}" alt="Firma">{% endif %}
   {% if sello_img %}<img src="{{ sello_img|png }}" alt="Sello">{% endif %}
 </div>{% endif %}
-<footer>{{ entidad.firma }}<br>Firma y sello</footer>
+<footer><strong>{{ entidad.firma }}</strong><br>{{ entidad.cargo|default:"Firma y sello" }}</footer>
 {% endif %}
 </article>
 </main>

@@ -97,7 +97,8 @@ class Datos(Formulario):
 
     class Meta:
         model = Encabezado
-        fields = ['nombre', 'direccion', 'firma']
+        fields = ['nombre', 'direccion', 'firma', 'cargo']
+        labels = {'firma': 'Nombre completo de la tesorera o del tesorero'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

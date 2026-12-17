@@ -28,5 +28,5 @@
   <div>Sello de quien recibe (opcional)</div>
 </div>
 {% else %}
-<div class="firmas"><div{% if firma_img %} class="con-marca"{% endif %}>{% if firma_img %}<img src="{{ firma_img|png }}" alt="Firma">{% endif %}{{ entidad.firma }}<span>Firma del tesorero(a)</span></div><div{% if sello_img %} class="con-marca{% if m.tipo == 'I' %} sello-grande{% endif %}"{% endif %}>{% if sello_img %}<img src="{{ sello_img|png }}" alt="Sello">{% endif %}Sello de tesorería</div></div>
+<div class="firmas"><div{% if firma_img %} class="con-marca"{% endif %}>{% if firma_img %}<img src="{{ firma_img|png }}" alt="Firma">{% endif %}<strong>{{ entidad.firma }}</strong><span>{{ entidad.cargo|default:"Firma del tesorero(a)" }}</span></div><div{% if sello_img %} class="con-marca{% if m.tipo == 'I' %} sello-grande{% endif %}"{% endif %}>{% if sello_img %}<img src="{{ sello_img|png }}" alt="Sello">{% endif %}Sello de tesorería</div></div>
 {% endif %}

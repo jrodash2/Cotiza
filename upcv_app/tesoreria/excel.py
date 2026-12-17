@@ -129,8 +129,12 @@ def libro_informe(datos):
                 marca.height *= escala
                 hoja.add_image(marca, columna + str(n))
         hoja.siguiente_fila = n + 1
-        fila(hoja, [datos["entidad"].firma])
-        hoja.merge_cells(start_row=n + 1, start_column=1, end_row=n + 1, end_column=3)
+        entidad = datos['entidad']
+        for indice, valor in enumerate((entidad.firma, entidad.cargo), n + 1):
+            if valor:
+                fila(hoja, [valor])
+                hoja.merge_cells(start_row=indice, start_column=1, end_row=indice, end_column=3)
+                hoja.cell(indice, 1).alignment = Alignment(horizontal='center', shrink_to_fit=True)
     archivo = BytesIO()
     libro.save(archivo)
     archivo.seek(0)

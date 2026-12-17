@@ -132,7 +132,7 @@ def imagen(m, entidad, marcas=None):
     else:
         inicio_nombre = 1166 if marcas.get('firma_img') else 1147
         texto(entidad.firma, 120, inicio_nombre, 624, 1201 - inicio_nombre, 31, True, TINTA, True)
-        texto('Firma del tesorero(a)', 120, 1201, 624, 42, 27, centro=True)
+        texto(entidad.cargo or 'Firma del tesorero(a)', 120, 1201, 624, 42, 27, centro=True)
         texto('Sello de tesorería', 910, 1171 if sello_grande else (1157 if marcas.get('sello_img') else 1150), 616, 62, 30, centro=True)
     archivo = BytesIO()
     hoja.save(archivo, 'JPEG', quality=95, dpi=(300, 300))
@@ -367,7 +367,7 @@ def oficio(datos, informes, titulo, nombre, descargar):
                           ancho * escala, alto * escala, mask='auto')
     centrar(entidad.firma, 32, 10, 'Lato-Bold')
     pdf.setFillColor(VERDE)
-    centrar('Firma y sello', 20, 8)
+    centrar(entidad.cargo or 'Firma y sello', 20, 8)
     pdf.save()
     archivo.seek(0)
     return FileResponse(archivo, filename=nombre + '.pdf', as_attachment=descargar)
