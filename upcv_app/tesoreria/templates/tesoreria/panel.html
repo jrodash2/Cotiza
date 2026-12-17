@@ -34,6 +34,32 @@
     {% endfor %}
   </div>
   <section class="card">
+    <div class="card-body">
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <h5 class="me-auto">Informes de {{ mes|date:"F Y" }}</h5>
+        <a class="btn btn-outline-primary" href="{% url 'tesoreria:informe' %}?mes={{ mes|date:'Y-m' }}&fondo=resumen">Resumen general</a>
+        <a class="btn btn-primary" href="{% url 'tesoreria:informe' %}?mes={{ mes|date:'Y-m' }}&fondo=general">Informe general completo</a>
+      </div>
+      <hr>
+      <h5>Descargas por fecha</h5>
+      <p>Incluye ambos días y todos los fondos. Se excluyen los anulados. Los recibos corresponden a ingresos y los comprobantes a egresos, saldos iniciales y donaciones.</p>
+      <form method="get" action="{% url 'tesoreria:lote' %}" class="row g-2 align-items-end">
+        <label class="col-md-3">Desde<input class="form-control" type="date" name="desde" required value="{{ mes|date:'Y-m-d' }}"></label>
+        <label class="col-md-3">Hasta<input class="form-control" type="date" name="hasta" required value="{{ ultimo|date:'Y-m-d' }}"></label>
+        <label class="col-md-6">Distribución del PDF
+          <select name="formato" class="form-select">
+            <option value="4">4 por hoja · Carta horizontal</option>
+            <option value="1">1 por hoja · Cuarto de carta</option>
+          </select>
+        </label>
+        <div class="col-12 d-flex gap-2 flex-wrap mt-3">
+          <button class="btn btn-primary" name="clase" value="recibos">Descargar recibos PDF</button>
+          <button class="btn btn-outline-primary" name="clase" value="comprobantes">Descargar comprobantes PDF</button>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section class="card">
     <div class="card-header">
       <h5>Movimientos y recibos</h5>
       <form method="get" class="row g-2 mt-2">
@@ -56,7 +82,7 @@
             <td><b>{{ m.persona }}</b><div>{{ m.categoria }} {% if m.detalle %}· {{ m.detalle }}{% endif %}</div></td>
             <td>{{ m.get_medio_display|default:"—" }}</td>
             <td class="text-nowrap">{% if m.tipo == 'D' %}{{ m.cantidad }} uds.{% else %}{{ m.total|q }}{% endif %}</td>
-            <td><a href="{% url 'tesoreria:recibo' m.pk %}">Ver #{{ m.folio }}</a></td>
+            <td><a href="{% url 'tesoreria:recibo' m.pk %}">Ver #{{ m.folio }}</a> · <a href="{% url 'tesoreria:jpg' m.pk %}">JPG</a></td>
           </tr>
         {% empty %}<tr><td colspan="7" class="text-center py-4">Sin movimientos para esta consulta.</td></tr>{% endfor %}</tbody>
       </table>

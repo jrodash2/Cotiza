@@ -1,0 +1,9 @@
+{% extends 'almacen/base.html' %}
+{% block content %}
+<div class="container-fluid"><div class="card"><div class="card-body">
+  <h4>Descarga de documentos</h4>
+  <div class="my-3">{{ form.errors }}</div>
+  <button class="btn btn-primary" onclick="history.back()">Cambiar fechas</button>
+  <a href="{% url 'tesoreria:panel' %}" class="btn btn-light">Tesorería</a>
+</div></div></div>
+{% endblock %}

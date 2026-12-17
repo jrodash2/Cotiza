@@ -8,14 +8,14 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import DecimalField, F, Q, Sum
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from .forms import Arqueo, Datos, NuevoFondo, Registro, SaldosIniciales
+from .forms import Arqueo, Datos, Lote, NuevoFondo, Registro, SaldosIniciales
 from .models import Conciliacion, Encabezado, Fondo, Movimiento
 
 
@@ -62,7 +62,7 @@ def resumen(mes, siguiente):
     total = sum(f['saldo'] for f in fondos.values())
     arqueo = Conciliacion.objects.filter(mes=mes).first()
     disponible = arqueo.efectivo + arqueo.banco if arqueo else None
-    return dict(mes=mes, siguiente=siguiente, fondos=fondos.values(), total=total,
+    return dict(mes=mes, ultimo=siguiente - timedelta(days=1), siguiente=siguiente, fondos=fondos.values(), total=total,
                 arqueo=arqueo, disponible=disponible, movimientos=movimientos,
                 diferencia=total - disponible if arqueo else None)
 
@@ -154,17 +154,8 @@ def anular(request, pk):
     return redirect('tesoreria:recibo', pk=pk)
 
 
-@privado
-def informe(request):
-    datos = resumen(*periodo(request))
-    clave = request.GET.get('fondo', 'T')
-    fondo = next((f for f in datos['fondos'] if f['clave'] == clave), None)
-    if not fondo:
-        raise Http404
-    grupos = {}
-    for m in datos['movimientos']:
-        if m.fondo_id == clave:
-            grupos.setdefault((m.tipo, m.categoria.casefold()), []).append(m)
+def secciones_fondo(fondo, grupos):
+    clave = fondo['clave']
     secciones = []
     for tipo, nombre, campo in [('I', 'Ingresos', 'ingresos'), ('E', 'Egresos', 'egresos'),
                                 ('D', 'Garrafones donados', 'donados')]:
@@ -176,8 +167,61 @@ def informe(request):
                 categorias.append(dict(nombre=filas[0].categoria, filas=filas,
                                        subtotal=sum(m.cantidad if tipo == 'D' else m.total for m in filas)))
         secciones.append(dict(tipo=tipo, nombre=nombre, categorias=categorias, total=fondo[campo]))
-    datos.update(fondo=fondo, secciones=secciones, entidad=Encabezado.objects.get(pk=1))
+    return secciones
+
+
+@privado
+def informe(request):
+    datos = resumen(*periodo(request))
+    clave = request.GET.get('fondo', 'T')
+    general = clave == 'general'
+    solo_resumen = clave == 'resumen'
+    fondos = [f for f in datos['fondos'] if general or f['clave'] == clave]
+    if not fondos and not solo_resumen:
+        raise Http404
+    grupos = {}
+    for m in datos['movimientos']:
+        por_fondo = grupos.setdefault(m.fondo_id, {})
+        por_fondo.setdefault((m.tipo, m.categoria.casefold()), []).append(m)
+    informes = [(f, secciones_fondo(f, grupos.get(f['clave'], {}))) for f in fondos]
+    titulo = 'Informe general' if general else 'Resumen general' if solo_resumen else 'Informe de ' + fondos[0]['nombre']
+    datos.update(entidad=Encabezado.objects.get(pk=1), general=general, solo_resumen=solo_resumen,
+                 clave=clave, informes=informes, titulo=titulo)
+    if not general and not solo_resumen:
+        datos['fondo'] = fondos[0]
+    if request.GET.get('pdf'):
+        from .exportar import oficio
+        return oficio(datos, informes, titulo, f"informe-{clave}-{datos['mes']:%Y-%m}",
+                      request.GET['pdf'] == 'descargar')
     return render(request, 'tesoreria/documento.html', datos)
+
+
+@privado
+def jpg(request, pk):
+    from .exportar import imagen
+    m = get_object_or_404(Movimiento.objects.select_related('fondo'), pk=pk)
+    clase = 'recibo' if m.tipo == 'I' else 'comprobante'
+    return FileResponse(imagen(m, Encabezado.objects.get(pk=1)), as_attachment=True,
+                        filename=f'{clase}-{m.folio}.jpg')
+
+
+@privado
+def lote(request):
+    form = Lote(request.GET)
+    if form.is_valid():
+        from .exportar import lotes_pdf
+        datos = form.cleaned_data
+        movimientos = Movimiento.objects.select_related('fondo').filter(
+            anulado=None, fecha__range=(datos['desde'], datos['hasta']))
+        if datos['clase'] == 'recibos':
+            movimientos = movimientos.filter(tipo='I')
+        else:
+            movimientos = movimientos.exclude(tipo='I')
+        if movimientos.exists():
+            nombre = f"{datos['clase']}-{datos['desde']}-{datos['hasta']}"
+            return lotes_pdf(movimientos, Encabezado.objects.get(pk=1), datos['formato'] == '4', nombre)
+        form.add_error(None, 'No hay documentos vigentes de este tipo para las fechas indicadas.')
+    return render(request, 'tesoreria/lote_error.html', {'form': form}, status=400)
 
 
 @privado

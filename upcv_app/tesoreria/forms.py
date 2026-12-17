@@ -98,3 +98,16 @@ class NuevoFondo(Formulario):
         if Fondo.objects.filter(nombre__iexact=nombre).exists():
             raise forms.ValidationError('Ya existe un fondo con este nombre.')
         return nombre
+
+
+class Lote(forms.Form):
+    desde = forms.DateField(input_formats=['%Y-%m-%d'])
+    hasta = forms.DateField(input_formats=['%Y-%m-%d'])
+    clase = forms.ChoiceField(choices=[('recibos', 'Recibos'), ('comprobantes', 'Comprobantes')])
+    formato = forms.ChoiceField(choices=[('4', 'Carta horizontal'), ('1', 'Cuarto de carta')])
+
+    def clean(self):
+        datos = super().clean()
+        if not self.errors and datos['desde'] > datos['hasta']:
+            raise forms.ValidationError('La fecha inicial debe ser anterior o igual a la final.')
+        return datos

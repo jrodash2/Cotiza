@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if m %}Comprobante {{ m.folio }}{% else %}Informe {{ fondo.nombre }} {{ mes|date:"Y-m" }}{% endif %}</title>
+<title>{% if m %}Comprobante {{ m.folio }}{% else %}{{ titulo }} {{ mes|date:"Y-m" }}{% endif %}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eff3f7;color:#1e3043;font:15px/1.45 Arial,sans-serif}
 main,nav,details{max-width:850px;margin:20px auto;padding:0 16px}
@@ -26,7 +26,13 @@ footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
 <body>
 <nav>
   <a href="{% url 'tesoreria:panel' %}?mes={{ mes|date:'Y-m' }}">← Tesorería</a>
+  {% if m %}
   <button onclick="window.print()">Imprimir o guardar PDF</button>
+  <a href="{% url 'tesoreria:jpg' m.pk %}">Descargar JPG</a>
+  {% else %}
+  <a target="_blank" rel="noopener" href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&pdf=ver">Imprimir en oficio</a>
+  <a href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&pdf=descargar">Descargar PDF · Oficio</a>
+  {% endif %}
   {% if m %}<a href="{% url 'tesoreria:nuevo' %}?mes={{ mes|date:'Y-m' }}">Nuevo movimiento</a>{% endif %}
 </nav>
 <main>
@@ -37,7 +43,7 @@ footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
 <header>
   <strong>{{ entidad.nombre|upper }}</strong><br>{{ entidad.direccion }}
   <h1>{% if m %}Comprobante · {{ m.get_tipo_display }} N.º {{ m.folio }}
-  {% else %}Informe de {{ fondo.nombre }} · {{ mes|date:"F Y" }}{% endif %}</h1>
+  {% else %}{{ titulo }} · {{ mes|date:"F Y" }}{% endif %}</h1>
 </header>
 {% if m %}
   {% if m.anulado %}<h2 class="alerta">ANULADO · {{ m.anulado|date:"d/m/Y" }} · {{ m.motivo }}</h2>{% endif %}
@@ -49,6 +55,8 @@ footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
   {% if m.medio %}<p>Forma de pago · {{ m.get_medio_display }}</p>{% endif %}
   <small>Comprobante interno de tesorería</small>
 {% else %}
+  {% for fondo, secciones in informes %}
+  {% if general %}<h2>{{ fondo.nombre }}</h2>{% endif %}
   <table><tr><th>Saldo anterior</th><th>{{ fondo.anterior|q }}</th></tr></table>
   {% for seccion in secciones %}
   <h2>{{ seccion.nombre }}</h2>
@@ -71,7 +79,8 @@ footer{margin:55px auto 0;border-top:1px solid;max-width:260px;padding-top:6px}
   </table>
   {% endfor %}
   <table><tr><th>Saldo para {{ siguiente|date:"F Y" }}</th><th>{{ fondo.saldo|q }}</th></tr></table>
-  {% if fondo.clave == 'P' %}
+  {% endfor %}
+  {% if general or solo_resumen %}
   <h2>Resumen general y estado de cuenta</h2>
   <table><tr><th>Concepto</th><th>Fondos</th><th>Disponible</th></tr>
     {% for f in fondos %}<tr><td>{{ f.nombre }}</td><td class="num">{{ f.saldo|q }}</td><td></td></tr>{% endfor %}

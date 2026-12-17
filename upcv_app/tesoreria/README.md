@@ -44,8 +44,8 @@ que ya admiten a cualquier usuario autenticado.
   se cuentan sin afectar el dinero. Para trasladar dinero entre fondos registra
   un egreso y un ingreso del mismo importe con una referencia común.
 - Guarda el efectivo contado y el saldo del estado bancario. La diferencia
-  es la suma de fondos menos efectivo y banco. El informe de Purificadora
-  incluye el resumen general. La conciliación no bloquea el mes.
+  es la suma de fondos menos efectivo y banco. El informe general
+  incluye la conciliación de todos los fondos. La conciliación no bloquea el mes.
 - Para corregir un error abre el comprobante, anúlalo indicando el motivo y
   crea el movimiento correcto. La anulación conserva el folio y actualiza
   los cálculos del mes original y de los siguientes.
@@ -61,3 +61,19 @@ Para emitir un recibo elige Ingreso. Para Diezmos escribe el mes o meses en
 Concepto o referencia. Si lo dejas vacío se imprime el mes de la fecha del ingreso.
 El folio corresponde al número del movimiento y se conserva al anular.
 El logotipo usa el recurso estático existente `iglesia/ienpg.svg`.
+
+## Descargas
+
+- El resumen general muestra saldos y conciliación. El informe general añade
+  los movimientos vigentes por fondo y categoría. Purificadora tiene su propio
+  informe independiente. Los PDF de informes usan oficio de 8½ × 13 pulgadas.
+  El tamaño del texto y las columnas se ajustan a una página. En meses muy
+  cargados conviene consultar el PDF con zoom o imprimir cada fondo por separado.
+- En Descargas por fecha selecciona el rango inclusivo y la distribución. Los
+  ingresos generan recibos. Los egresos, saldos iniciales y garrafones donados
+  generan comprobantes. Los lotes excluyen anulaciones y abarcan todos los fondos.
+- Imprime al 100 % en carta horizontal para cortar por las guías o selecciona
+  una página de 5½ × 4¼ pulgadas por documento. El JPG individual tiene
+  1650 × 1275 píxeles. Los documentos anulados conservan su marca en el JPG.
+- Se utilizan Pillow y ReportLab, ya incluidos en las dependencias del proyecto,
+  y el logotipo existente en `iglesia/ienpg.png`.

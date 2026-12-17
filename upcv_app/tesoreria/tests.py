@@ -41,7 +41,7 @@ class TesoreriaTests(TestCase):
         self.registrar('A', 'P', '10714.25')
         self.registrar('A', 'F', '40226.00')
         self.client.post(self.url + self.fecha, {'efectivo': '25360.05', 'banco': '200192.86'})
-        resumen = self.client.get(self.url + 'informe/' + self.fecha + '&fondo=P')
+        resumen = self.client.get(self.url + 'informe/' + self.fecha + '&fondo=resumen')
         self.assertContains(resumen, 'Sumas iguales')
         self.assertContains(resumen, 'Q 225,552.91')
         self.assertContains(resumen, 'Q 174,612.66')
@@ -54,7 +54,8 @@ class TesoreriaTests(TestCase):
         self.registrar('D', 'P', '0', 5)
         self.client.post(self.url + self.fecha, {'efectivo': 2, 'banco': 30})
         informe = self.client.get(self.url + 'informe/' + self.fecha + '&fondo=P')
-        self.assertContains(informe, 'Diferencia Q 8.00')
+        self.assertNotContains(informe, 'Resumen general')
+        self.assertContains(self.client.get(self.url + 'informe/' + self.fecha + '&fondo=general'), 'Diferencia Q 8.00')
         self.assertEqual(informe.context['fondo']['donados'], 5)
         self.assertEqual(informe.context['fondo']['saldo'], 40)
 
@@ -123,3 +124,52 @@ class TesoreriaTests(TestCase):
         self.assertContains(self.client.get(url), 'Veintiún quetzales con un centavo')
         url = self.registrar(precio='1000000', categoria='Proyecto').url
         self.assertContains(self.client.get(url), 'Un millón de quetzales exactos')
+
+    def pdf(self, ruta, **parametros):
+        from io import BytesIO
+        from pypdf import PdfReader
+        respuesta = self.client.get(self.url + ruta, parametros)
+        self.assertEqual(respuesta['Content-Type'], 'application/pdf')
+        return PdfReader(BytesIO(b''.join(respuesta.streaming_content)))
+
+    def test_archivos(self):
+        from io import BytesIO
+        from PIL import Image
+        for i in range(5):
+            self.registrar(fecha='2026-11-30' if i else '2026-11-01')
+        self.registrar('E')
+        self.registrar('I', fecha='2026-12-01')
+        anulado = self.registrar('E').url
+        self.client.post(anulado.replace('recibo/', 'anular/'), {'motivo': 'Prueba'})
+        for mov in (Movimiento.objects.filter(tipo='I').first(), Movimiento.objects.filter(tipo='E').first()):
+            resp = self.client.get(f'/tesoreria/recibo/{mov.pk}/imagen.jpg')
+            imagen = Image.open(BytesIO(b''.join(resp.streaming_content)))
+            self.assertEqual(imagen.size, (1650, 1275))
+        ruta = 'descargas/pdf/'
+        rango = dict(desde='2026-11-01', hasta='2026-11-30')
+        for clase, cantidad in [('recibos', 5), ('comprobantes', 1)]:
+            for formato, dimensiones in [('4', (792, 612)), ('1', (396, 306))]:
+                pdf = self.pdf(ruta, clase=clase, formato=formato, **rango)
+                self.assertEqual(len(pdf.pages), (cantidad + int(formato)-1)//int(formato))
+                self.assertEqual(sum(len(p['/Resources']['/XObject']) for p in pdf.pages), cantidad)
+                self.assertEqual(tuple(pdf.pages[0].mediabox[2:]), dimensiones)
+        self.assertEqual(self.client.get(self.url + ruta, dict(
+            desde='2026-12-01', hasta='2026-11-01', clase='recibos', formato='4')).status_code, 400)
+
+    def test_oficio(self):
+        from datetime import date
+        from decimal import Decimal
+        for fondo in ('P', 'general', 'resumen'):
+            pdf = self.pdf('informe/', mes='2026-11', fondo=fondo, pdf='descargar')
+            self.assertEqual(len(pdf.pages), 1)
+            self.assertEqual(tuple(pdf.pages[0].mediabox[2:]), (612, 936))
+            self.assertEqual('RESUMEN GENERAL' in pdf.pages[0].extract_text(), fondo != 'P')
+        Movimiento.objects.bulk_create([
+            Movimiento(autor=self.usuario, tipo='I', fondo_id='T', fecha=date(2026,11,1),
+                       envio=uuid.uuid4(), categoria='Diezmos', precio=Decimal('1.50'),
+                       persona=f'Persona {i}', detalle='enero y febrero') for i in range(350)])
+        pdf = self.pdf('informe/', mes='2026-11', fondo='general', pdf='descargar')
+        self.assertEqual(len(pdf.pages), 1)
+        texto = pdf.pages[0].extract_text()
+        self.assertEqual(texto.count('Persona'), 350)
+        self.assertIn('Q 525.00', texto)
