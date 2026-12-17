@@ -247,8 +247,9 @@ class TesoreriaTests(TestCase):
             self.assertLess(imagen.getpixel((432, 1080))[2], 30)
             self.assertLess(imagen.getpixel((1218, 1080))[0], 30)
             self.assertLess(imagen.getpixel((432, 1150))[2], 30)
-            self.assertLess(imagen.getpixel((1218, 1150))[0], 30)
-            self.assertEqual(imagen.getpixel((1218, 1035))[0] < 30, tipo == 'I')
+            self.assertLess(imagen.getpixel((1175, 1150))[0], 30)
+            self.assertGreater(imagen.getpixel((1261, 1150))[0], 220)
+            self.assertEqual(imagen.getpixel((1261, 1035))[0] < 30, tipo == 'I')
             pdf = self.pdf('descargas/pdf/', desde='2026-11-01', hasta='2026-11-30',
                            clase=clase, formato='4', marcas='ambas')
             self.assertEqual(pdf.pages[0].images[0].data, con_marcas)

@@ -1,3 +1,6 @@
+from io import BytesIO
+
+from PIL import Image
 from django.db import models
 from django.utils import timezone
 
@@ -8,6 +11,17 @@ class Encabezado(models.Model):
     firma = models.CharField('Responsable de tesorería', max_length=160)
     firma_png = models.BinaryField(null=True, blank=True)
     sello_png = models.BinaryField(null=True, blank=True)
+
+    @property
+    def sello_inclinado(self):
+        """Genera una copia para presentación sin modificar el PNG original."""
+        if not self.sello_png:
+            return None
+        with Image.open(BytesIO(self.sello_png)) as sello:
+            girado = sello.convert('RGBA').rotate(25, Image.Resampling.BICUBIC, expand=True)
+            salida = BytesIO()
+            girado.crop(girado.getchannel('A').getbbox()).save(salida, 'PNG')
+            return salida.getvalue()
 
 
 class Fondo(models.Model):

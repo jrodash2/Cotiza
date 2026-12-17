@@ -21,7 +21,7 @@
             {% if field.name == 'nueva_firma' and form.instance.firma_png %}
               <img style="max-width:100%;height:90px;object-fit:contain" class="mt-2" src="{{ form.instance.firma_png|png }}" alt="Firma">
             {% elif field.name == 'nuevo_sello' and form.instance.sello_png %}
-              <img style="max-width:100%;height:90px;object-fit:contain" class="mt-2" src="{{ form.instance.sello_png|png }}" alt="Sello">
+              <img style="max-width:100%;height:90px;object-fit:contain" class="mt-2" src="{{ form.instance.sello_inclinado|png }}" alt="Sello">
             {% endif %}
             <div class="text-danger">{{ field.errors }}</div>
           </div>

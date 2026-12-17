@@ -142,7 +142,7 @@ def configurar(request):
 def seleccion(request, entidad, anulado=False):
     modo = request.GET.get('marcas', '') if not anulado else ''
     firma = entidad.firma_png if modo in ('firma', 'ambas') else None
-    sello = entidad.sello_png if modo in ('sello', 'ambas') else None
+    sello = entidad.sello_inclinado if modo in ('sello', 'ambas') else None
     modo = 'ambas' if firma and sello else 'firma' if firma else 'sello' if sello else ''
     return dict(marcas=modo, firma_img=firma, sello_img=sello)
 
