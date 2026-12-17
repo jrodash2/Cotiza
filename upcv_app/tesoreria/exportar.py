@@ -104,9 +104,11 @@ def imagen(m, entidad, marcas=None):
         detalle = date_format(m.fecha, 'F Y')
     y = 860 if ingreso else 765
     texto('CONCEPTO', 75, y, 980, 44, 30, True, VERDE)
-    texto(' · '.join(filter(None, [m.categoria, detalle])), 75, y + 48, 995, 1020 - y - 48, 41)
-    texto('CANTIDAD × PRECIO', 1110, y, 468, 44, 29, True, VERDE, True)
-    texto(f'{m.cantidad} × {q(m.precio)}', 1110, y + 48, 468, 82, 38, True, TINTA, True)
+    ancho_concepto = 995 if m.mostrar_desglose else 1500
+    texto(' · '.join(filter(None, [m.categoria, detalle])), 75, y + 48, ancho_concepto, 1020 - y - 48, 41)
+    if m.mostrar_desglose:
+        texto('CANTIDAD × PRECIO', 1110, y, 468, 44, 29, True, VERDE, True)
+        texto(f'{m.cantidad} × {q(m.precio)}', 1110, y + 48, 468, 82, 38, True, TINTA, True)
     if m.anulado:
         dibujo.rounded_rectangle((75, 1030, 1575, 1123), radius=14, fill='#ffedef')
         texto('ANULADO · ' + m.motivo, 90, 1034, 1470, 84, 41, True, '#a53242', True)
@@ -171,7 +173,7 @@ def filas_informe(datos, informes):
                 yield 'subtotal', grupo['nombre'], formato(grupo['subtotal'])
                 for m in grupo['filas']:
                     partes = [f'{m.fecha:%d/%m}   #{m.folio}', m.persona, m.detalle, m.get_medio_display()]
-                    if not unidades and (m.cantidad > 1 or m.fondo_id == 'P'):
+                    if not unidades and m.mostrar_desglose:
                         partes.append(f'{m.cantidad} × {q(m.precio)}')
                     yield 'item', '   ·   '.join(filter(None, partes)), formato(m.cantidad if unidades else m.total)
         yield 'cierre', 'Saldo para ' + mes, q(fondo['saldo'])

@@ -204,6 +204,9 @@ def informe(request):
     if not general and not solo_resumen:
         datos['fondo'] = fondos[0]
     datos.update(seleccion(request, datos['entidad']))
+    if request.GET.get('excel') == 'descargar':
+        from .excel import libro_informe
+        return libro_informe(datos)
     if request.GET.get('pdf'):
         from .exportar import oficio
         return oficio(datos, informes, titulo, f"informe-{clave}-{datos['mes']:%Y-%m}",

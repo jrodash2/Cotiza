@@ -69,6 +69,13 @@ class Movimiento(models.Model):
         return self.cantidad * self.precio
 
     @property
+    def mostrar_desglose(self):
+        if self.cantidad > 1:
+            return True
+        categoria = self.categoria.strip().casefold()
+        return self.fondo_id == 'P' and categoria.startswith(('venta', 'garraf', 'recarga'))
+
+    @property
     def concepto_recibo(self):
         categoria = self.categoria.strip().casefold()
         if categoria in ('diezmo', 'diezmos'):

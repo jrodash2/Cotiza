@@ -24,7 +24,7 @@ thead th,.saldo th{background:#11645d;color:white}
 tbody tr:nth-child(odd) td{background:#f9fbfb}
 footer,.firmas div{border-top:1px solid #657b85;padding-top:7px;text-align:center}
 footer{max-width:260px;margin:54px auto 0}
-.folio,.importe div:last-child,.concepto div:last-child{text-align:right;margin-left:auto;flex:none;max-width:42%}
+.folio,.importe div:last-child,.concepto div:nth-child(2){text-align:right;margin-left:auto;flex:none;max-width:42%}
 .folio b{font-size:1.45em;color:#a53242}
 .folio span,small{display:block;color:#476374;font-size:.77em;text-transform:uppercase;font-weight:700;letter-spacing:.08em;margin-bottom:4px}
 .importe h1{font-size:2.1em}
@@ -43,7 +43,7 @@ input{padding:10px;width:55%;font:inherit}
   .membrete,.titulo,.importe,.opciones{gap:10px;flex-wrap:wrap}
   .membrete img{width:44px}.membrete strong{font-size:1.08em}.membrete>div:first-of-type{flex:1}
   .folio{font-size:.82em}.importe,.titulo{padding:12px}.importe h1{font-size:1.6em}
-  .datos,.concepto{display:grid;gap:10px;font-size:1em}.concepto div:last-child{text-align:left;max-width:none;margin:0}
+  .datos,.concepto{display:grid;gap:10px;font-size:1em}.concepto div:nth-child(2){text-align:left;max-width:none;margin:0}
   td,th{padding:7px 4px;font-size:12px}td:last-child,th:last-child,.num{white-space:normal}
 }
 @page{size:8.5in 13in;margin:12mm}

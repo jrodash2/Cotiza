@@ -17,6 +17,7 @@
   {% else %}
   <a target="_blank" rel="noopener" href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&amp;marcas={{ marcas }}&amp;pdf=ver">Imprimir en oficio</a>
   <a href="?mes={{ mes|date:'Y-m' }}&fondo={{ clave }}&amp;marcas={{ marcas }}&amp;pdf=descargar">Descargar PDF · Oficio</a>
+  <a href="?mes={{ mes|date:'Y-m' }}&amp;fondo={{ clave|urlencode }}&amp;marcas={{ marcas }}&amp;excel=descargar">Descargar Excel</a>
   {% endif %}
   {% if m %}<a href="{% url 'tesoreria:nuevo' %}?mes={{ mes|date:'Y-m' }}">Nuevo movimiento</a>{% endif %}
 </nav>
@@ -69,7 +70,7 @@
       {% for fila in grupo.filas %}
       <tr data-fila><td>{{ fila.fecha|date:"d/m" }}</td>
         <td>{{ forloop.counter }}. {{ fila.persona|default:"" }} {{ fila.detalle }}{% if not fila.persona and not fila.detalle %}{{ fila.categoria }}{% endif %} {% if fila.medio %}({{ fila.get_medio_display }}){% endif %}</td>
-        {% if fondo.clave == 'P' and seccion.tipo != 'D' %}<td>{{ fila.cantidad }}</td><td class="num">{{ fila.precio|q }}</td>{% endif %}
+        {% if fondo.clave == 'P' and seccion.tipo != 'D' %}{% if fila.mostrar_desglose %}<td>{{ fila.cantidad }}</td><td class="num">{{ fila.precio|q }}</td>{% else %}<td colspan="2"></td>{% endif %}{% endif %}
         <td>{% if seccion.tipo == 'D' %}{{ fila.cantidad }}{% else %}{{ fila.total|q }}{% endif %}</td></tr>
       {% endfor %}
     </tbody>

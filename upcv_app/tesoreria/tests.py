@@ -279,3 +279,39 @@ class TesoreriaTests(TestCase):
             self.assertEqual(pdf.pages[0].images[0].data, con_marcas)
             self.client.post(recibo.replace('recibo/', 'anular/'), {'motivo': 'Error'})
             self.assertEqual(jpg(''), jpg('ambas'))
+
+    def test_desglose_documento(self):
+        for categoria, fondo, cantidad, mostrar in [
+                ('Diezmo', 'T', 1, False), ('Ofrenda especial', 'T', 1, False),
+                ('Electricidad', 'P', 1, False),
+                ('Garrafón', 'P', 1, True), ('Libros', 'T', 3, True)]:
+            ruta = self.registrar(categoria=categoria, fondo=fondo, cantidad=cantidad).url
+            self.assertContains(self.client.get(ruta), 'Cantidad × precio', count=int(mostrar))
+
+    def test_informes_excel(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        self.registrar(persona='=1+1')
+        self.registrar(fondo='P', categoria='Venta', cantidad=3, precio='7')
+        self.client.post(self.url + 'configurar/', dict(nombre='Centro', firma='Responsable',
+                         nueva_firma=self.png_prueba('red'), nuevo_sello=self.png_prueba('blue')))
+        for clave in ['T', 'P', 'F', 'general', 'resumen']:
+            params = dict(mes='2026-11', fondo=clave)
+            ruta = self.url + 'informe/'
+            self.assertContains(self.client.get(ruta, params), 'Descargar Excel')
+            params.update(excel='descargar', marcas='ambas' if clave == 'general' else '')
+            respuesta = self.client.get(ruta, params)
+            self.assertIn('.xlsx', respuesta['Content-Disposition'])
+            libro = load_workbook(BytesIO(b''.join(respuesta.streaming_content)))
+            self.assertEqual(len(libro.worksheets), 4 if clave == 'general' else 1)
+            for hoja in libro:
+                self.assertEqual(len(hoja._images), 3 if clave == 'general' else 1)
+            if clave in ('general', 'resumen'):
+                self.assertEqual(libro.active['E9'].value, 121.25)
+            elif clave == 'T':
+                self.assertEqual(libro.active['C9'].data_type, 's')
+                self.assertEqual(libro.active['C9'].value, '=1+1')
+                self.assertIsNone(libro.active['F9'].value)
+                self.assertEqual(libro.active['H9'].value, 100.25)
+            elif clave == 'P':
+                self.assertEqual([c.value for c in libro.active[9][5:]], [3, 7, 21])
