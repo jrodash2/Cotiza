@@ -165,6 +165,20 @@ class TesoreriaTests(TestCase):
             self.assertContains(vista, f'id="fondo-{i}"')
             self.assertContains(vista, f"Fondo {i:02d}")
 
+    def test_indicadores_pdf_por_fondo(self):
+        self.registrar(fondo='T', precio='150')
+        self.registrar(fondo='P', precio='70')
+        self.registrar(tipo='E', fondo='P', precio='10')
+        for fondo, ingresos, saldo in [('T', '150', '150'), ('P', '70', '60'), ('F', '0', '0'),
+                                       ('general', '220', '210'), ('resumen', '220', '210')]:
+            pdf = self.pdf('informe/', mes='2026-11', fondo=fondo, pdf='descargar')
+            self.assertEqual(len(pdf.pages), 1)
+            texto = pdf.pages[0].extract_text()
+            self.assertIn('SALDO ANTERIOR', texto)
+            self.assertIn('EGRESOS', texto)
+            self.assertIn(f'INGRESOS\nQ {ingresos}.00', texto)
+            self.assertIn(f'SALDO FINAL\nQ {saldo}.00', texto)
+
     def test_oficio(self):
         from datetime import date
         from decimal import Decimal
