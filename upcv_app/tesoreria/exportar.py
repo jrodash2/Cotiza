@@ -158,8 +158,12 @@ def lotes_pdf(movimientos, entidad, cuatro, nombre, marcas=None):
 
 def filas_informe(datos, informes):
     mes = date_format(datos['siguiente'], 'F Y')
-    for fondo, secciones in informes:
-        yield 'titulo', fondo['nombre'].upper(), ''
+    general = datos.get('general')
+    for indice, (fondo, secciones) in enumerate(informes, 1):
+        if general:
+            yield 'fondo', fondo['nombre'].upper(), f'FONDO {indice:02d}'
+        else:
+            yield 'titulo', fondo['nombre'].upper(), ''
         yield 'subtotal', 'Saldo anterior', q(fondo['anterior'])
         for seccion in secciones:
             unidades = seccion['tipo'] == 'D'
@@ -172,9 +176,9 @@ def filas_informe(datos, informes):
                     if not unidades and (m.cantidad > 1 or m.fondo_id == 'P'):
                         partes.append(f'{m.cantidad} × {q(m.precio)}')
                     yield 'item', '   ·   '.join(filter(None, partes)), formato(m.cantidad if unidades else m.total)
-        yield 'seccion', 'Saldo para ' + mes, q(fondo['saldo'])
+        yield 'cierre' if general else 'seccion', 'Saldo para ' + mes, q(fondo['saldo'])
     if len(informes) != 1 or datos.get('general'):
-        yield 'titulo', 'RESUMEN GENERAL', ''
+        yield 'resumen' if general else 'titulo', 'RESUMEN GENERAL', ''
         for f in datos['fondos']:
             yield 'item', f['nombre'], q(f['saldo'])
         yield 'seccion', 'Saldo de fondos', q(datos['total'])
@@ -194,7 +198,7 @@ def ajustar(pdf, filas, ancho, alto):
     def distribuir(columnas, tam):
         espacio = (ancho - 12 * (columnas - 1)) / columnas
         resultado = [[]]
-        usado = 0
+        medidas = []
         for estilo, etiqueta, monto in filas:
             fuente_pdf = 'Lato-Regular' if estilo == 'item' else 'Lato-Bold'
             limite = espacio - tam * 1.4 - pdf.stringWidth(monto, fuente_pdf, tam)
@@ -202,15 +206,31 @@ def ajustar(pdf, filas, ancho, alto):
                 return None
             lineas = envolver(etiqueta, limite, lambda s: pdf.stringWidth(s, fuente_pdf, tam))
             altura = (1.18 * len(lineas) + (.65 if estilo == 'titulo' else .35)) * tam
-            if altura > alto:
-                return None
-            if usado + altura > alto:
-                if len(resultado) == columnas:
+            if estilo in ('fondo', 'resumen'):
+                altura += 1.45 * tam  # Incluye el espacio que separa fondos.
+            medidas.append((estilo, fuente_pdf, lineas, monto, altura))
+
+        usado = 0
+        cabecera = None
+        for indice, fila in enumerate(medidas):
+            nueva = fila[0] in ('fondo', 'resumen')
+            requerido = fila[-1]
+            if nueva and indice + 1 < len(medidas):
+                requerido += medidas[indice + 1][-1]
+            if usado + requerido > alto:
+                if len(resultado) == columnas or not resultado[-1]:
                     return None
                 resultado.append([])
                 usado = 0
-            resultado[-1].append((estilo, fuente_pdf, lineas, monto, altura))
-            usado += altura
+                if cabecera and not nueva:
+                    resultado[-1].append(cabecera)
+                    usado = cabecera[-1]
+                if usado + requerido > alto:
+                    return None
+            if nueva:
+                cabecera = fila
+            resultado[-1].append(fila)
+            usado += fila[-1]
         return resultado
 
     mejor = 0
@@ -263,7 +283,8 @@ def oficio(datos, informes, titulo, nombre, descargar):
     alto_tabla = 695 if datos.get('firma_img') or datos.get('sello_img') else 743
     tam, n, columnas = ajustar(pdf, filas, 558, alto_tabla)
     ancho = (558 - 12 * (n - 1)) / n
-    colores = {'titulo': VERDE, 'seccion': '#dcece9', 'subtotal': '#eef4f6', 'item': '#ffffff'}
+    colores = {'fondo': TINTA, 'resumen': VERDE, 'cierre': '#c5e8df',
+               'titulo': VERDE, 'seccion': '#dcece9', 'subtotal': '#eef4f6', 'item': '#ffffff'}
     for i, columna in enumerate(columnas):
         x = 27 + i * (ancho + 12)
         y = 817
@@ -272,15 +293,20 @@ def oficio(datos, informes, titulo, nombre, descargar):
             extra = min(extra, .55 * tam)
         for estilo, fuente_pdf, lineas, monto, altura in columna:
             h = altura + extra
+            if estilo in ('fondo', 'resumen') and y < 817:
+                y -= tam * .85
+                h -= tam * .85
             pdf.setFillColor(colores[estilo])
             pdf.setStrokeColor('#bdcdd0')
             pdf.setLineWidth(min(.45, tam / 10))
             pdf.rect(x, y - h, ancho, h, fill=1)
-            pdf.setFillColor('#ffffff' if estilo == 'titulo' else TINTA)
+            pdf.setFillColor('#ffffff' if estilo in ('titulo', 'fondo', 'resumen') else TINTA)
             pdf.setFont(fuente_pdf, tam)
             base = y - h / 2 - .34 * tam
             for j, linea in enumerate(lineas):
                 pdf.drawString(x + tam * .45, base + ((len(lineas) - 1) / 2 - j) * tam * 1.18, linea)
+            if estilo == 'fondo':
+                pdf.setFillColor('#ffe0a2')
             pdf.drawRightString(x + ancho - tam * .45, base, monto)
             y -= h
     pdf.setStrokeColor(TINTA)

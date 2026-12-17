@@ -44,11 +44,22 @@
   {% include 'tesoreria/recibo.html' %}
 {% else %}
   <div class="titulo"><h1>{{ titulo }}</h1><strong>{{ mes|date:"F Y"|capfirst }}</strong></div>
+  {% if general %}
+  <nav class="indice-fondos" aria-label="Saldos de cierre por fondo">
+    {% for f in fondos %}
+    <a href="#fondo-{{ forloop.counter }}"><span>{{ f.nombre }}</span><strong>{{ f.saldo|q }}</strong></a>
+    {% endfor %}
+    <a href="#consolidado"><span>Total de fondos</span><strong>{{ total|q }}</strong></a>
+  </nav>
+  {% endif %}
   {% for fondo, secciones in informes %}
-  {% if general %}<h2>{{ fondo.nombre }}</h2>{% endif %}
+  {% if general %}
+  <section class="bloque-fondo" id="fondo-{{ forloop.counter }}">
+    <h2 class="banda"><span>Fondo {{ forloop.counter|stringformat:"02d" }}</span>{{ fondo.nombre }}</h2>
+  {% endif %}
   <table class="saldo"><tr><th>Saldo anterior</th><th>{{ fondo.anterior|q }}</th></tr></table>
   {% for seccion in secciones %}
-  <h2>{{ seccion.nombre }}</h2>
+  {% if general %}<h3>{{ seccion.nombre }}</h3>{% else %}<h2>{{ seccion.nombre }}</h2>{% endif %}
   <table data-paginar>
     <thead><tr><th>Fecha</th><th>Descripción</th>{% if fondo.clave == 'P' and seccion.tipo != 'D' %}<th>Cant.</th><th>Precio u.</th>{% endif %}<th>{% if seccion.tipo == 'D' %}Unidades{% else %}Total{% endif %}</th></tr></thead>
     {% for grupo in seccion.categorias %}
@@ -68,9 +79,14 @@
   </table>
   {% endfor %}
   <table class="saldo"><tr><th>Saldo para {{ siguiente|date:"F Y" }}</th><th>{{ fondo.saldo|q }}</th></tr></table>
+  {% if general %}</section>{% endif %}
   {% endfor %}
   {% if general or solo_resumen %}
+  {% if general %}<section class="bloque-fondo" id="consolidado">
+  <h2 class="banda">Resumen general y estado de cuenta</h2>
+  {% else %}
   <h2>Resumen general y estado de cuenta</h2>
+  {% endif %}
   <table data-paginar><tr><th>Concepto</th><th>Fondos</th><th>Disponible</th></tr>
     {% for f in fondos %}<tr data-fila><td>{{ f.nombre }}</td><td class="num">{{ f.saldo|q }}</td><td></td></tr>{% endfor %}
     {% if arqueo %}
@@ -79,6 +95,7 @@
     <tr><th>{% if diferencia %}Diferencia {{ diferencia|q }}{% else %}Sumas iguales{% endif %}</th><th class="num">{{ total|q }}</th><th>{{ disponible|q }}</th></tr>
     {% else %}<tr><th>Total</th><th>{{ total|q }}</th><th>Pendiente</th></tr>{% endif %}
   </table>
+  {% if general %}</section>{% endif %}
   {% endif %}
 {% if firma_img or sello_img %}<div class="marcas-informe">
   {% if firma_img %}<img src="{{ firma_img|png }}" alt="Firma">{% endif %}

@@ -156,6 +156,15 @@ class TesoreriaTests(TestCase):
         self.assertEqual(self.client.get(self.url + ruta, dict(
             desde='2026-12-01', hasta='2026-11-01', clase='recibos', formato='4')).status_code, 400)
 
+    def test_separacion_fondos(self):
+        vista = self.client.get(self.url + "informe/", {"mes": "2026-11", "fondo": "general"})
+        fondos = vista.context["fondos"]
+        self.assertContains(vista, 'class="bloque-fondo"', count=len(fondos) + 1)
+        for i in range(1, len(fondos) + 1):
+            self.assertContains(vista, f'href="#fondo-{i}"')
+            self.assertContains(vista, f'id="fondo-{i}"')
+            self.assertContains(vista, f"Fondo {i:02d}")
+
     def test_oficio(self):
         from datetime import date
         from decimal import Decimal
@@ -172,6 +181,7 @@ class TesoreriaTests(TestCase):
         self.assertEqual(len(pdf.pages), 1)
         texto = pdf.pages[0].extract_text()
         self.assertEqual(texto.count('Persona'), 350)
+        self.assertIn("FONDO 01", texto)
         self.assertIn('Q 525.00', texto)
 
     def test_paginacion_y_membrete(self):
