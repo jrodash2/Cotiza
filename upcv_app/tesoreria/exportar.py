@@ -110,19 +110,23 @@ def imagen(m, entidad, marcas=None):
     if m.anulado:
         dibujo.rounded_rectangle((75, 1030, 1575, 1123), radius=14, fill='#ffedef')
         texto('ANULADO · ' + m.motivo, 90, 1034, 1470, 84, 41, True, '#a53242', True)
-    elif marcas:
+    for x in (144, 930):
+        dibujo.line((x, 1140, x + 576, 1140), fill=TINTA, width=2)
+    marcas = {} if m.anulado else (marcas or {})
+    sello_grande = ingreso and marcas.get('sello_img')
+    if marcas:
         for campo, centro in [('firma_img', 432), ('sello_img', 1218)]:
             if marcas.get(campo):
                 with Image.open(BytesIO(marcas[campo])) as marca:
-                    escala = min(555 / marca.width, 116 / marca.height)
+                    alto = 145 if campo == "sello_img" and sello_grande else 116
+                    escala = min(555 / marca.width, alto / marca.height)
                     tamano = tuple(max(1, round(d * escala)) for d in marca.size)
                     marca = marca.resize(tamano, Image.Resampling.LANCZOS)
-                    hoja.paste(marca, (centro - marca.width // 2, 1136 - marca.height), marca)
-    for x in (144, 930):
-        dibujo.line((x, 1140, x + 576, 1140), fill=TINTA, width=2)
-    texto(entidad.firma, 120, 1147, 624, 54, 31, True, TINTA, True)
+                    hoja.paste(marca, (centro - marca.width // 2, 1140 - round(marca.height * .80)), marca)
+    inicio_nombre = 1166 if marcas.get('firma_img') else 1147
+    texto(entidad.firma, 120, inicio_nombre, 624, 1201 - inicio_nombre, 31, True, TINTA, True)
     texto('Firma del tesorero(a)', 120, 1201, 624, 42, 27, centro=True)
-    texto('Sello de tesorería', 910, 1150, 616, 62, 30, centro=True)
+    texto('Sello de tesorería', 910, 1171 if sello_grande else (1157 if marcas.get('sello_img') else 1150), 616, 62, 30, centro=True)
     archivo = BytesIO()
     hoja.save(archivo, 'JPEG', quality=95, dpi=(300, 300))
     archivo.seek(0)
@@ -281,11 +285,14 @@ def oficio(datos, informes, titulo, nombre, descargar):
             y -= h
     pdf.setStrokeColor(TINTA)
     pdf.setFillColor(TINTA)
+    pdf.line(195, 48, 417, 48)
     for campo, x in [('firma_img', 188), ('sello_img', 310)]:
         if datos.get(campo):
-            pdf.drawImage(ImageReader(BytesIO(datos[campo])), x, 50, 114, 65,
-                          preserveAspectRatio=True, mask='auto')
-    pdf.line(195, 48, 417, 48)
+            marca = ImageReader(BytesIO(datos[campo]))
+            ancho, alto = marca.getSize()
+            escala = min(114 / ancho, 65 / alto)
+            pdf.drawImage(marca, x + (114 - ancho * escala) / 2, 48 - alto * escala * .15,
+                          ancho * escala, alto * escala, mask='auto')
     centrar(entidad.firma + '   ·   Firma y sello', 32, 10)
     pdf.save()
     archivo.seek(0)
