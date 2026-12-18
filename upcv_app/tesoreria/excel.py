@@ -1,4 +1,4 @@
-"""Libros de Tesorería basados en los mismos datos del informe mensual."""
+"""Libros de Tesorer\xeda basados en los mismos datos del informe mensual."""
 import re
 from datetime import date
 from decimal import Decimal
@@ -27,7 +27,7 @@ def fila(hoja, valores, fondo=None):
     for i, valor in enumerate(valores, 1):
         celda = hoja.cell(numero, i)
         if isinstance(valor, str):
-            # Los textos introducidos por usuarios nunca son fórmulas.
+            # Los textos introducidos por usuarios nunca se interpretan como expresiones de Excel.
             celda.value = ILLEGAL_CHARACTERS_RE.sub('', valor)
             celda.data_type = 's'
         else:
@@ -59,7 +59,7 @@ def nueva_hoja(libro, datos, nombre, anchos):
     hoja.add_image(logo, 'A1')
     entidad = datos['entidad']
     periodo = date_format(datos['mes'], 'F Y').capitalize()
-    for n, texto in enumerate((entidad.nombre, entidad.direccion, nombre + '  ·  ' + periodo), 1):
+    for n, texto in enumerate((entidad.nombre, entidad.direccion, nombre + '  \xb7  ' + periodo), 1):
         hoja.merge_cells(start_row=n, start_column=2, end_row=n, end_column=len(anchos))
         celda = hoja.cell(n, 2)
         celda.value = ILLEGAL_CHARACTERS_RE.sub('', texto)
@@ -87,7 +87,7 @@ def resumen(libro, datos):
                                datos['diferencia'] or datos['total'])]:
             fila(hoja, [titulo, None, None, None, monto], CLARO)
     else:
-        fila(hoja, ['Conciliación pendiente', None, None, None, None], CLARO)
+        fila(hoja, ['Conciliaci\xf3n pendiente', None, None, None, None], CLARO)
 
 
 def detalle(libro, datos, fondo, secciones):
