@@ -3,6 +3,7 @@ import re
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+from tempfile import SpooledTemporaryFile
 
 from django.http import FileResponse
 from django.utils.formats import date_format
@@ -135,7 +136,8 @@ def libro_informe(datos):
                 fila(hoja, [valor])
                 hoja.merge_cells(start_row=indice, start_column=1, end_row=indice, end_column=3)
                 hoja.cell(indice, 1).alignment = Alignment(horizontal='center', shrink_to_fit=True)
-    archivo = BytesIO()
+    # Passenger puede solicitar fileno() al servir la descarga.
+    archivo = SpooledTemporaryFile(max_size=8 * 1024 * 1024)
     libro.save(archivo)
     archivo.seek(0)
     nombre = f"informe-{datos['clave']}-{datos['mes']:%Y-%m}.xlsx"

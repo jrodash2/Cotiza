@@ -363,3 +363,27 @@ class TesoreriaTests(TestCase):
             self.client.post('/logout/')
             self.assertNotIn('_auth_user_id', self.client.session)
             self.usuario.groups.add(Group.objects.get_or_create(name='Administrador')[0])
+
+    def test_descargas_con_descriptor_wsgi(self):
+        from os import fstat
+        from django.test import RequestFactory
+        from django.urls import resolve
+        recibo = self.registrar().url
+        ruta = self.url + 'informe/?mes=2026-11&fondo=T&marcas=&'
+        for url, firma in [(ruta + 'pdf=descargar', b'%PDF-'), (ruta + 'pdf=ver', b'%PDF-'),
+                           (ruta + 'excel=descargar', b'PK'), (recibo + 'imagen.jpg', b'\xff\xd8'),
+                           (self.url + 'descargas/pdf/?desde=2026-11-01&hasta=2026-11-30&clase=recibos&formato=4', b'%PDF-')]:
+            with self.subTest(url=url):
+                request = RequestFactory().get(url)
+                request.user = self.usuario
+                ruta_resuelta = resolve(request.path)
+                respuesta = ruta_resuelta.func(request, **ruta_resuelta.kwargs)
+                self.assertEqual(respuesta.status_code, 200)
+                archivo = respuesta.file_to_stream
+                try:
+                    longitud = fstat(archivo.fileno()).st_size
+                    contenido = b''.join(respuesta.streaming_content)
+                    self.assertTrue(contenido.startswith(firma))
+                    self.assertEqual(longitud, len(contenido))
+                finally:
+                    archivo.close()

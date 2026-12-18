@@ -134,7 +134,8 @@ def imagen(m, entidad, marcas=None):
         texto(entidad.firma, 120, inicio_nombre, 624, 1201 - inicio_nombre, 31, True, TINTA, True)
         texto(entidad.cargo or 'Firma del tesorero(a)', 120, 1201, 624, 42, 27, centro=True)
         texto('Sello de tesorería', 910, 1171 if sello_grande else (1157 if marcas.get('sello_img') else 1150), 616, 62, 30, centro=True)
-    archivo = BytesIO()
+    # Passenger puede solicitar fileno() al servir la descarga.
+    archivo = SpooledTemporaryFile(max_size=8 * 1024 * 1024)
     hoja.save(archivo, 'JPEG', quality=95, dpi=(300, 300))
     archivo.seek(0)
     return archivo
@@ -300,7 +301,8 @@ def encabezado_informe(pdf, datos, titulo, informes):
 
 
 def oficio(datos, informes, titulo, nombre, descargar):
-    archivo = BytesIO()
+    # Passenger puede solicitar fileno() al servir la descarga.
+    archivo = SpooledTemporaryFile(max_size=8 * 1024 * 1024)
     pdf = Canvas(archivo, pagesize=OFICIO)
     pdf.setTitle(titulo)
     entidad = datos['entidad']
