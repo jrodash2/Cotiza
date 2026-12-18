@@ -29,8 +29,9 @@ Los superusuarios y las cuentas de los grupos Administrador y Tesorería
 pueden consultar, registrar y anular movimientos de todos los fondos.
 La migración crea el grupo Tesorería. Asígnalo en la administración de usuarios
 a una cuenta de Cotiza. El grupo Iglesia sigue restringido al portal público.
-El grupo Tesorería por sí solo no restringe el acceso a otras secciones de Cotiza
-que ya admiten a cualquier usuario autenticado.
+Las cuentas con el grupo Tesorería entran directamente al panel y quedan
+limitadas a este módulo y al cierre de sesión, incluso si son administradoras.
+Para administrar ambos módulos utiliza Administrador sin añadir Tesorería.
 
 ## Primer mes
 

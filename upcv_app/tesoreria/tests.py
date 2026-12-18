@@ -343,3 +343,23 @@ class TesoreriaTests(TestCase):
             hoja = load_workbook(BytesIO(b''.join(respuesta.streaming_content))).active
             self.assertEqual(hoja.cell(hoja.max_row - 1, 1).value, 'Alex López')
             self.assertEqual(hoja.cell(hoja.max_row, 1).value, cargo)
+
+    def test_sesion_exclusiva_tesoreria(self):
+        self.usuario.set_password('acceso-prueba')
+        self.usuario.save()
+        self.client.logout()
+        for login in ('/signin/', '/cotizaciones/login/'):
+            respuesta = self.client.post(login, dict(username='tesorero', password='acceso-prueba'))
+            self.assertRedirects(respuesta, self.url)
+            for ruta in (self.url, self.url + 'nuevo/', self.url + 'configurar/'):
+                pagina = self.client.get(ruta)
+                self.assertContains(pagina, 'Cerrar sesión')
+                for texto in ('Cotiza', 'Servicio Técnico', '/cotizaciones/', 'Tecnologías de Guatemala'):
+                    self.assertNotContains(pagina, texto)
+            for ruta in ('/', '/admin/', '/cotizaciones/', '/cotizaciones/ventas/',
+                         '/almacen/dahsboard/', '/servicio-tecnico/', '/usuario/crear/'):
+                self.assertRedirects(self.client.get(ruta), self.url, fetch_redirect_response=False)
+                self.assertEqual(self.client.post(ruta).status_code, 403)
+            self.client.post('/logout/')
+            self.assertNotIn('_auth_user_id', self.client.session)
+            self.usuario.groups.add(Group.objects.get_or_create(name='Administrador')[0])

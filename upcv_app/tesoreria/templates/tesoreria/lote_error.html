@@ -1,4 +1,4 @@
-{% extends 'almacen/base.html' %}
+{% extends request.solo_tesoreria|yesno:'tesoreria/base.html,almacen/base.html' %}
 {% block content %}
 <div class="container-fluid"><div class="card"><div class="card-body">
   <h4>Descarga de documentos</h4>

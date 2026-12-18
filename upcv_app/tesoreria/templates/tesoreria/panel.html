@@ -1,6 +1,6 @@
-{% extends 'almacen/base.html' %}
+{% extends request.solo_tesoreria|yesno:'tesoreria/base.html,almacen/base.html' %}
 {% load moneda static %}
-{% block title %}Tesorería · Cotiza{% endblock %}
+{% block title %}Tesorería{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'tesoreria/tablas.css' %}">
 <div class="container-fluid tes-panel">

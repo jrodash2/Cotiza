@@ -1,6 +1,6 @@
-{% extends 'almacen/base.html' %}
+{% extends request.solo_tesoreria|yesno:'tesoreria/base.html,almacen/base.html' %}
 {% load moneda %}
-{% block title %}Saldos iniciales · Cotiza{% endblock %}
+{% block title %}Saldos iniciales{% endblock %}
 {% block content %}
 <div class="container-fluid">
   <div class="card">
